@@ -1,0 +1,24 @@
+.wrapper {
+  margin-top: 4.5rem;
+  scroll-margin-top: calc(var(--header-height) + 10px);
+}
+
+.layout {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: 1fr;
+  align-items: start;
+}
+
+@media (min-width: 960px) {
+  .layout {
+    grid-template-columns: 0.8fr 1.2fr;
+    gap: 2rem;
+  }
+
+  /* Keeps the QR visible while scrolling through the form */
+  .payment {
+    position: sticky;
+    top: calc(var(--header-height) + 20px);
+  }
+}

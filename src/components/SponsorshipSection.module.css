@@ -1,0 +1,124 @@
+.steps {
+  list-style: none;
+  margin: 0 0 3rem;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: 1fr;
+}
+
+.step {
+  position: relative;
+  padding: 1.4rem 1.4rem 1.4rem 4.2rem;
+  background: var(--white-warm);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+.step h3 {
+  font-size: 1.2rem;
+  margin-bottom: 0.25em;
+}
+
+.step p {
+  margin: 0;
+  font-size: 0.93rem;
+  color: var(--brown-soft);
+}
+
+.stepNumber {
+  position: absolute;
+  left: 1.2rem;
+  top: 1.35rem;
+  width: 2.2rem;
+  height: 2.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: #fff;
+  background: linear-gradient(135deg, var(--saffron), var(--saffron-deep));
+}
+
+.tiers {
+  display: grid;
+  gap: 1.1rem;
+  grid-template-columns: 1fr;
+}
+
+.tier {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.35rem;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.tier:hover {
+  transform: translateY(-5px);
+  box-shadow: var(--shadow-lift);
+}
+
+.tierLabel {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--saffron-deep);
+}
+
+.quantity {
+  margin: 0.2rem 0 0;
+  font-family: var(--font-display);
+  font-size: 3.2rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--maroon);
+}
+
+.quantity span {
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.amount {
+  margin: 0 0 0.8rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--brown);
+}
+
+.amountPending {
+  margin: 0 0 0.8rem;
+  font-size: 0.88rem;
+  color: var(--brown-soft);
+  font-style: italic;
+}
+
+.note {
+  margin: 1.5rem 0 0;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--brown-soft);
+}
+
+@media (min-width: 640px) {
+  .steps {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .tiers {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 960px) {
+  .steps {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .tiers {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}

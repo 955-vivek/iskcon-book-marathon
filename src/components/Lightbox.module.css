@@ -1,0 +1,160 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4rem 0.75rem 1.5rem;
+  background: rgba(30, 12, 10, 0.93);
+  animation: fadeIn 0.25s ease both;
+}
+
+.figure {
+  margin: 0;
+  max-width: min(1100px, 100%);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.imageWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 120px;
+  min-height: 120px;
+}
+
+.image {
+  max-width: 100%;
+  max-height: 72vh;
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.imageLoaded {
+  opacity: 1;
+}
+
+.imageError {
+  margin: 0;
+  padding: 2rem;
+  color: #f3e6d0;
+}
+
+.spinner {
+  position: absolute;
+  width: 2.4rem;
+  height: 2.4rem;
+  border: 3px solid rgba(243, 230, 208, 0.3);
+  border-top-color: var(--gold-soft);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
+.caption {
+  text-align: center;
+  color: #f3e6d0;
+  max-width: 640px;
+}
+
+.text {
+  margin: 0 0 0.3rem;
+  font-size: 1.02rem;
+}
+
+.meta {
+  margin: 0 0 0.3rem;
+  font-size: 0.85rem;
+  color: #d9c7ab;
+  white-space: pre;
+}
+
+.counter {
+  margin: 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.1em;
+  color: #bfa98a;
+}
+
+.control {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  padding: 0 0 4px;
+  font-size: 2rem;
+  line-height: 1;
+  color: #fff;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 50%;
+  transition: background 0.2s ease;
+}
+
+.control:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.close {
+  position: absolute;
+  top: 0.9rem;
+  right: 0.9rem;
+  z-index: 2;
+}
+
+/* On phones the arrows sit at the bottom edges so they do not cover the photo */
+.prev,
+.next {
+  position: absolute;
+  bottom: 1rem;
+  z-index: 2;
+}
+.prev {
+  left: 0.9rem;
+}
+.next {
+  right: 0.9rem;
+}
+
+@media (min-width: 768px) {
+  .overlay {
+    padding: 4rem 5rem 2rem;
+  }
+  .prev,
+  .next {
+    top: 50%;
+    bottom: auto;
+    transform: translateY(-50%);
+  }
+  .prev {
+    left: 1.2rem;
+  }
+  .next {
+    right: 1.2rem;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

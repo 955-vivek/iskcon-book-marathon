@@ -1,0 +1,27 @@
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 3rem 1rem;
+}
+
+.spinner {
+  width: 2.6rem;
+  height: 2.6rem;
+  border: 3px solid var(--gold-soft);
+  border-top-color: var(--saffron-deep);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
+.label {
+  font-size: 0.9rem;
+  color: var(--brown-soft);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

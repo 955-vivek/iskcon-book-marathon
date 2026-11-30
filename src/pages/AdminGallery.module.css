@@ -1,0 +1,72 @@
+.title {
+  font-size: clamp(2rem, 4vw, 2.6rem);
+  margin-bottom: 0.2em;
+}
+
+.intro {
+  margin-bottom: 1.75rem;
+  color: var(--brown-soft);
+}
+
+.tabs {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 1.25rem;
+  overflow-x: auto;
+}
+
+.tab {
+  flex-shrink: 0;
+  padding: 0.5rem 1rem;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--maroon);
+  cursor: pointer;
+  background: var(--white-warm);
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+}
+
+.tab span {
+  margin-left: 0.25rem;
+  font-weight: 500;
+  color: var(--brown-soft);
+}
+
+.tabActive {
+  color: #fff;
+  background: var(--maroon);
+  border-color: var(--maroon);
+}
+
+.tabActive span {
+  color: var(--gold-soft);
+}
+
+.grid {
+  display: grid;
+  gap: 1.1rem;
+  grid-template-columns: 1fr;
+}
+
+.errorBox {
+  max-width: 460px;
+  padding: 1.25rem;
+  color: #8c1d18;
+  background: #fdecea;
+  border: 1px solid #f3b8b4;
+  border-radius: var(--radius-md);
+}
+
+@media (min-width: 600px) {
+  .grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 960px) {
+  .grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

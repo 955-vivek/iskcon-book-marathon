@@ -1,0 +1,115 @@
+.panel {
+  padding: 1.75rem 1.5rem;
+}
+
+.qrBox {
+  display: flex;
+  justify-content: center;
+  margin: 0.5rem 0 1.4rem;
+}
+
+.qr {
+  width: 100%;
+  max-width: 260px;
+  height: auto;
+  padding: 0.6rem;
+  background: #fff;
+  border: 1px solid var(--gold-soft);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-soft);
+}
+
+.qrMissing {
+  padding: 1.5rem;
+  font-size: 0.9rem;
+  text-align: center;
+  color: var(--brown-soft);
+  border: 2px dashed var(--gold);
+  border-radius: var(--radius-md);
+}
+
+.details {
+  margin: 0 0 1.4rem;
+  display: grid;
+  gap: 0.8rem;
+}
+
+.details div {
+  padding: 0.8rem 1rem;
+  background: rgba(244, 234, 214, 0.5);
+  border-radius: var(--radius-sm);
+}
+
+.details dt {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--saffron-deep);
+}
+
+.details dd {
+  margin: 0.15rem 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.value {
+  font-weight: 600;
+  color: var(--maroon);
+  word-break: break-all;
+}
+
+.pending {
+  font-style: italic;
+  color: var(--brown-soft);
+}
+
+.copy {
+  flex-shrink: 0;
+  padding: 0.3rem 0.8rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--maroon);
+  background: transparent;
+  border: 1px solid var(--maroon);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.copy:hover {
+  background: var(--maroon);
+  color: #fff;
+}
+
+.subheading {
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--maroon);
+  margin-bottom: 0.6rem;
+}
+
+.instructions {
+  margin: 0 0 1.2rem;
+  padding-left: 1.2rem;
+  font-size: 0.92rem;
+  color: var(--brown-soft);
+}
+
+.instructions li {
+  margin-bottom: 0.4rem;
+}
+
+.notice {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  font-size: 0.85rem;
+  color: var(--maroon);
+  background: rgba(232, 137, 43, 0.1);
+  border-left: 3px solid var(--saffron);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}

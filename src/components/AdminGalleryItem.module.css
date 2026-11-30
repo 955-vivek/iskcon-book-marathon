@@ -1,0 +1,164 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+.imageBox {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  background: var(--cream-deep);
+}
+
+.imageBox img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.broken {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.88rem;
+  color: var(--brown-soft);
+}
+
+.badge {
+  position: absolute;
+  top: 0.7rem;
+  left: 0.7rem;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border-radius: 999px;
+}
+
+.published {
+  color: #1f5c39;
+  background: #e1f2e8;
+}
+
+.hidden {
+  color: #8a4a05;
+  background: #fbe9d2;
+}
+
+.body {
+  flex: 1;
+  padding: 1rem 1.1rem 1.2rem;
+}
+
+.caption {
+  margin: 0 0 0.25rem;
+  font-weight: 500;
+  color: var(--maroon);
+  word-break: break-word;
+}
+
+.noCaption {
+  margin: 0 0 0.25rem;
+  font-style: italic;
+  color: var(--brown-soft);
+}
+
+.meta {
+  margin: 0 0 1rem;
+  font-size: 0.83rem;
+  color: var(--brown-soft);
+}
+
+.field {
+  margin-bottom: 0.8rem;
+}
+
+.field label {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--maroon);
+}
+
+.field input {
+  width: 100%;
+  padding: 0.65rem 0.8rem;
+  font-family: inherit;
+  font-size: 1rem;
+  color: var(--brown);
+  background: #fff;
+  border: 1.5px solid rgba(90, 31, 26, 0.22);
+  border-radius: var(--radius-sm);
+}
+
+.field input:focus {
+  outline: none;
+  border-color: var(--saffron);
+  box-shadow: 0 0 0 4px rgba(232, 137, 43, 0.18);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.buttons button {
+  padding: 0.5rem 1rem;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 999px;
+  border: 1.5px solid transparent;
+}
+
+.buttons button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.primary {
+  color: #fff;
+  background: var(--maroon);
+  border-color: var(--maroon);
+}
+
+.secondary {
+  color: var(--maroon);
+  background: transparent;
+  border-color: var(--maroon);
+}
+
+.danger {
+  color: #fff;
+  background: #b3261e;
+  border-color: #b3261e;
+}
+
+.dangerOutline {
+  color: #b3261e;
+  background: transparent;
+  border-color: #b3261e;
+}
+
+.confirm p {
+  margin: 0 0 0.6rem;
+  font-size: 0.88rem;
+  color: #8c1d18;
+}
+
+.error {
+  margin: 0.8rem 0 0;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.85rem;
+  color: #8c1d18;
+  background: #fdecea;
+  border: 1px solid #f3b8b4;
+  border-radius: var(--radius-sm);
+}

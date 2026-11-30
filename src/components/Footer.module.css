@@ -1,0 +1,85 @@
+.footer {
+  margin-top: 2rem;
+  padding-top: 3.5rem;
+  background: linear-gradient(180deg, #4a1914, var(--maroon));
+  color: #f3e6d0;
+}
+
+.grid {
+  display: grid;
+  gap: 2rem;
+  grid-template-columns: 1fr;
+  padding-bottom: 2.5rem;
+}
+
+.title {
+  color: #fff;
+  font-size: 1.5rem;
+}
+
+.heading {
+  color: var(--gold-soft);
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  margin-bottom: 0.9rem;
+}
+
+.muted {
+  color: #d9c7ab;
+  font-size: 0.93rem;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.list a,
+.linkButton {
+  color: #f3e6d0;
+  font-size: 0.95rem;
+}
+
+.linkButton {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+.list a:hover,
+.linkButton:hover {
+  color: var(--gold-soft);
+  text-decoration: underline;
+}
+
+.bottom {
+  border-top: 1px solid rgba(243, 230, 208, 0.18);
+  padding-top: 1.5rem;
+  padding-bottom: 2rem;
+}
+
+.privacy {
+  font-size: 0.85rem;
+  color: #d9c7ab;
+  margin-bottom: 0.5rem;
+}
+
+.copy {
+  font-size: 0.82rem;
+  color: #bfa98a;
+  margin: 0;
+}
+
+@media (min-width: 768px) {
+  .grid {
+    grid-template-columns: 1.5fr 1fr 1fr;
+    gap: 3rem;
+  }
+}
