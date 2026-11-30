@@ -16,8 +16,10 @@
 }
 
 .card {
-  position: relative;
-  padding-left: 4.5rem;
+  display: grid;
+  grid-template-columns: 2.75rem 1fr;
+  column-gap: 1rem;
+  align-items: start;
   transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 
@@ -27,19 +29,20 @@
 }
 
 .card h3 {
+  grid-column: 2;
   margin-bottom: 0.35em;
 }
 
 .card p {
+  grid-column: 2;
   margin: 0;
   color: var(--brown-soft);
   font-size: 0.97rem;
 }
 
 .number {
-  position: absolute;
-  left: 1.4rem;
-  top: 1.4rem;
+  grid-column: 1;
+  grid-row: 1 / span 2;
   font-family: var(--font-display);
   font-size: 2rem;
   font-weight: 700;

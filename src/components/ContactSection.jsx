@@ -105,7 +105,11 @@ export default function ContactSection() {
               <span>
                 <strong className={styles.label}>{item.label}</strong>
                 <span className={styles.value}>
-                  {item.href ? item.value : 'To be added'}
+                  {item.href ? (
+                    item.value
+                  ) : (
+                    <mark className="edit-highlight">To be added</mark>
+                  )}
                 </span>
               </span>
             </>

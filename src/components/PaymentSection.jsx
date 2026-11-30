@@ -53,7 +53,9 @@ export default function PaymentSection() {
                 </button>
               </>
             ) : (
-              <span className={styles.pending}>[UPI ID to be added]</span>
+              <mark className={`${styles.pending} edit-highlight`}>
+                [UPI ID to be added]
+              </mark>
             )}
           </dd>
         </div>
@@ -63,7 +65,9 @@ export default function PaymentSection() {
             {payeeName ? (
               <span className={styles.value}>{payeeName}</span>
             ) : (
-              <span className={styles.pending}>[Payee name to be added]</span>
+              <mark className={`${styles.pending} edit-highlight`}>
+                [Payee name to be added]
+              </mark>
             )}
           </dd>
         </div>

@@ -49,9 +49,15 @@ body {
   line-height: 1.65;
   color: var(--brown);
   background:
-    radial-gradient(1200px 500px at 90% -10%, rgba(232, 137, 43, 0.1), transparent 60%),
-    radial-gradient(900px 500px at -10% 30%, rgba(201, 162, 74, 0.1), transparent 60%),
-    var(--cream);
+    linear-gradient(
+      180deg,
+      rgba(255, 244, 226, 0.92) 0%,
+      rgba(255, 244, 226, 0.85) 50%,
+      rgba(255, 244, 226, 0.95) 100%
+    ),
+    radial-gradient(1200px 500px at 90% -10%, rgba(232, 137, 43, 0.12), transparent 60%),
+    radial-gradient(900px 500px at -10% 30%, rgba(201, 162, 74, 0.12), transparent 60%),
+    #fff4e2;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -118,7 +124,7 @@ button {
 }
 
 .section-alt {
-  background: linear-gradient(180deg, var(--cream-deep), var(--cream));
+  background: linear-gradient(180deg, var(--cream-deep), #fff4e2);
 }
 
 .eyebrow {
@@ -194,6 +200,18 @@ button {
   text-align: center;
   color: var(--brown-soft);
   background: rgba(255, 253, 248, 0.7);
+}
+
+/* Highlight for editable/pending markers like [Edit] and "To be added" */
+.edit-highlight {
+  display: inline-block;
+  padding: 0.05rem 0.45rem;
+  border-radius: 4px;
+  background: #fff3b0;
+  color: #7c2d12;
+  border: 1px dashed #d97706;
+  font-weight: 600;
+  font-style: normal;
 }
 
 /* ---------- Subtle entrance animation ---------- */

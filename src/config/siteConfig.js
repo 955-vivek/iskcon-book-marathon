@@ -29,6 +29,23 @@ export const siteConfig = {
     secondaryCta: 'Explore Our Mission',
   },
 
+  // ---------------- Verse ----------------
+  verse: {
+    reference: 'Bhagavad Gita 18.68',
+    sanskrit: [
+      'य इदं परमं गुह्यं मद्भक्तेष्वभिधास्यति ।',
+      'भक्तिं मयि परां कृत्वा मामेवैष्यत्यसंशयः ॥ ६८ ॥',
+    ],
+    transliteration: [
+      'ya idaṁ paramaṁ guhyaṁ',
+      'mad-bhakteṣv abhidhāsyati',
+      'bhaktiṁ mayi parāṁ kṛtvā',
+      'mām evaiṣyaty asaṁśayaḥ',
+    ],
+    translation:
+      'For one who explains this supreme secret to the devotees, pure devotional service is guaranteed, and at the end he will come back to Me.',
+  },
+
   // ---------------- Mission ----------------
   // PLACEHOLDER TEXT: replace with your organization's own words.
   // Do not add statistics or claims you cannot support.

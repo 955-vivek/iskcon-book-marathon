@@ -26,8 +26,8 @@ export default function Navbar() {
             src={assetUrl(siteConfig.logoPath)}
             alt={`${siteConfig.name} logo`}
             className={styles.logo}
-            width="50"
-            height="50"
+            width="48"
+            height="48"
           />
           <span className={styles.brandText}>{siteConfig.name}</span>
         </button>
@@ -39,7 +39,7 @@ export default function Navbar() {
         >
           <ul className={styles.links}>
             {siteConfig.navLinks.map((link) => (
-              <li key={link.id}>
+              <li key={link.id} className={styles.linkItem}>
                 <button
                   type="button"
                   className={styles.link}
@@ -53,10 +53,11 @@ export default function Navbar() {
 
           <button
             type="button"
-            className={`btn btn-primary ${styles.cta}`}
+            className={`btn ${styles.cta}`}
             onClick={() => handleNavClick('sponsor')}
           >
-            Sponsor Now
+            <span>Sponsor Now</span>
+            <span aria-hidden="true">&rarr;</span>
           </button>
         </nav>
 
