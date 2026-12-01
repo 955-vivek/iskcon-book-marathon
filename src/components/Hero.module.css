@@ -413,7 +413,7 @@
   font-family: var(--font-display);
   font-style: italic;
   font-weight: 700;
-  font-size: clamp(0.92rem, 1.8vw, 1.04rem);
+  font-size: clamp(0.9rem, 2.5vw, 1.2rem);
   line-height: 1.48;
   color: #59483d;
 }

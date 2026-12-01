@@ -201,10 +201,10 @@ export default function Hero() {
                 <p>भक्तिं मयि परां कृत्वा मामेवैष्यत्यसंशयः ॥</p>
               </div>
               <div className={styles.transliteration}>
-                <p>sarva-karmāṇy api sadā</p>
-                <p>kurvāṇo mad-vyapāśrayaḥ</p>
-                <p>mat-prasādād avāpnoti</p>
-                <p>śāśvataṁ padam avyayam</p>
+                <p>ya idaṁ paramaṁ guhyaṁ</p>
+                <p>mad-bhakteṣv abhidhāsyati</p>
+                <p>bhaktiṁ mayi parāṁ kṛtvā</p>
+                <p>mām evaiṣyaty asaṁśayaḥ</p>
               </div>
               <p className={styles.translation}>
                 &ldquo;For one who explains this supreme secret to the devotees,
