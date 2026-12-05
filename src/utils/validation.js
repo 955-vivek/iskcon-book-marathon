@@ -1,6 +1,23 @@
 import { siteConfig } from '../config/siteConfig.js';
 
 export const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const ALLOWED_IMAGE_EXTS = ['jpg', 'jpeg', 'png', 'webp'];
+
+export function validateOptionalImage(file, maxMB = 5) {
+  if (!file) return '';
+  const ext = file.name?.split('.').pop()?.toLowerCase() || '';
+  const validType = file.type
+    ? ALLOWED_IMAGE_TYPES.includes(file.type)
+    : ALLOWED_IMAGE_EXTS.includes(ext);
+
+  if (!validType || (ext && !ALLOWED_IMAGE_EXTS.includes(ext))) {
+    return 'Only JPG, JPEG, PNG or WEBP images are allowed.';
+  }
+  if (file.size > maxMB * 1024 * 1024) {
+    return `Photo must be ${maxMB} MB or smaller.`;
+  }
+  return '';
+}
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -16,7 +33,7 @@ export function cleanPhone(value) {
 // Returns an object like { email: 'Enter a valid email.' }.
 // An empty object means everything is valid.
 // The order of keys below is the order of the form fields on screen.
-export function validateSponsorship(values, screenshotFile) {
+export function validateSponsorship(values, screenshotFile, sponsorPhotoFile = null) {
   const { maxBooks, maxAmount, maxMessageLength, maxScreenshotMB } = siteConfig.form;
   const errors = {};
 
@@ -77,6 +94,11 @@ export function validateSponsorship(values, screenshotFile) {
     errors.screenshot = 'Only JPG, PNG or WebP images are allowed.';
   } else if (screenshotFile.size > maxScreenshotMB * 1024 * 1024) {
     errors.screenshot = `Image must be smaller than ${maxScreenshotMB} MB.`;
+  }
+
+  const photoError = validateOptionalImage(sponsorPhotoFile, maxScreenshotMB);
+  if (photoError) {
+    errors.sponsorPhoto = photoError;
   }
 
   if (!values.consent) {

@@ -5,6 +5,10 @@
   align-items: start;
 }
 
+.layout > * {
+  min-width: 0;
+}
+
 .paragraph {
   color: var(--brown-soft);
   font-size: 1.04rem;
@@ -43,10 +47,11 @@
 .number {
   grid-column: 1;
   grid-row: 1 / span 2;
-  font-family: var(--font-display);
-  font-size: 2rem;
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.65rem;
   font-weight: 700;
-  line-height: 1;
+  line-height: 1.1;
   background: linear-gradient(135deg, var(--saffron), var(--gold));
   -webkit-background-clip: text;
   background-clip: text;

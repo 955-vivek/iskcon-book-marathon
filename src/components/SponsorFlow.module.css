@@ -10,6 +10,10 @@
   align-items: start;
 }
 
+.layout > * {
+  min-width: 0;
+}
+
 @media (min-width: 960px) {
   .layout {
     grid-template-columns: 0.8fr 1.2fr;

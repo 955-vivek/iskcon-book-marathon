@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { siteConfig } from '../config/siteConfig.js';
 import { assetUrl } from '../utils/assetUrl.js';
 import useSectionNav from '../hooks/useSectionNav.js';
@@ -102,15 +103,105 @@ function TempleSilhouette() {
 
 export default function Hero() {
   const goToSection = useSectionNav();
+  const [bookEdition, setBookEdition] = useState('hindi');
+  const heroRef = useRef(null);
+  const bgRef = useRef(null);
+  const bgLeavesRef = useRef(null);
+
+  const hindiCover = assetUrl(
+    siteConfig.sponsorship?.pricing?.hindi?.coverPath ||
+      'images/hindi-gita-cover.png'
+  );
+  const englishCover = assetUrl(
+    siteConfig.sponsorship?.pricing?.english?.coverPath ||
+      'images/english-gita-cover.png'
+  );
+
+  // Preload both covers so switching is instantaneous
+  useEffect(() => {
+    [hindiCover, englishCover].forEach((src) => {
+      const img = new Image();
+      img.src = src;
+    });
+  }, [hindiCover, englishCover]);
+
+  function handleToggleKeyDown(event) {
+    if (
+      event.key === 'ArrowRight' ||
+      event.key === 'ArrowLeft' ||
+      event.key === 'ArrowUp' ||
+      event.key === 'ArrowDown'
+    ) {
+      event.preventDefault();
+      setBookEdition((prev) => (prev === 'hindi' ? 'english' : 'hindi'));
+    }
+  }
+
+  useEffect(() => {
+    const heroEl = heroRef.current;
+    const bgEl = bgRef.current;
+    const leavesEl = bgLeavesRef.current;
+    if (!heroEl || !bgEl || typeof window === 'undefined') return;
+
+    const motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    if (motionQuery?.matches) {
+      bgEl.style.transform = 'translate3d(0px, 0px, 0)';
+      if (leavesEl) leavesEl.style.transform = 'translate3d(0px, 0px, 0)';
+      return;
+    }
+
+    let rafId = 0;
+
+    const updateParallax = () => {
+      rafId = 0;
+      const height = heroEl.offsetHeight || window.innerHeight || 1;
+      const progress = Math.min(1, Math.max(0, window.scrollY / height));
+      const vw = window.innerWidth;
+
+      // Subtle diagonal shift from top-left toward bottom-right, scaled per viewport
+      const maxX = vw < 640 ? 14 : vw < 960 ? 24 : 36;
+      const maxY = vw < 640 ? 18 : vw < 960 ? 22 : 28;
+      const x = progress * maxX;
+      const y = progress * maxY;
+      const transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
+
+      bgEl.style.transform = transform;
+      if (leavesEl) leavesEl.style.transform = transform;
+    };
+
+    const onScrollOrResize = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(updateParallax);
+      }
+    };
+
+    updateParallax();
+    window.addEventListener('scroll', onScrollOrResize, { passive: true });
+    window.addEventListener('resize', onScrollOrResize, { passive: true });
+
+    return () => {
+      window.removeEventListener('scroll', onScrollOrResize);
+      window.removeEventListener('resize', onScrollOrResize);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, []);
 
   return (
-    <section id="home" className={styles.hero}>
-      <img
-        src={assetUrl('images/Hero-Bg.png')}
-        alt=""
-        aria-hidden="true"
-        className={styles.bgImage}
-      />
+    <section id="home" ref={heroRef} className={styles.hero}>
+      <div className={styles.bgLayer} aria-hidden="true">
+        <img
+          ref={bgRef}
+          src={assetUrl('images/Hero-Bg.png')}
+          alt=""
+          className={styles.bgImage}
+        />
+        <img
+          ref={bgLeavesRef}
+          src={assetUrl('images/Hero-Bg.png')}
+          alt=""
+          className={styles.bgLeaves}
+        />
+      </div>
 
       <div className={`container ${styles.inner}`}>
         <div className={`${styles.content} fade-up`}>
@@ -163,6 +254,36 @@ export default function Hero() {
         <div className={styles.visual}>
           <div className={styles.goldRing} aria-hidden="true" />
 
+          <div
+            className={styles.editionSwitcher}
+            role="radiogroup"
+            aria-label="Bhagavad Gita edition"
+            onKeyDown={handleToggleKeyDown}
+          >
+            <button
+              type="button"
+              role="radio"
+              aria-checked={bookEdition === 'hindi'}
+              className={`${styles.editionBtn} ${
+                bookEdition === 'hindi' ? styles.editionBtnActive : ''
+              }`}
+              onClick={() => setBookEdition('hindi')}
+            >
+              <span lang="hi">हिंदी</span>
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={bookEdition === 'english'}
+              className={`${styles.editionBtn} ${
+                bookEdition === 'english' ? styles.editionBtnActive : ''
+              }`}
+              onClick={() => setBookEdition('english')}
+            >
+              English
+            </button>
+          </div>
+
           <div className={styles.bookStage}>
             <div className={styles.book}>
               <div className={styles.backCover} aria-hidden="true" />
@@ -174,9 +295,20 @@ export default function Hero() {
                 </div>
                 <div className={styles.hinge} aria-hidden="true" />
                 <img
-                  src={assetUrl(siteConfig.gitaCoverPath)}
-                  alt="Srimad Bhagavad-Gita As It Is book cover"
-                  className={styles.cover}
+                  src={hindiCover}
+                  alt="Shrimad Bhagavad Gita Yatharoop (Hindi Edition) cover"
+                  className={`${styles.cover} ${
+                    bookEdition === 'hindi' ? styles.coverVisible : styles.coverHidden
+                  }`}
+                  width="340"
+                  height="476"
+                />
+                <img
+                  src={englishCover}
+                  alt="Bhagavad-Gita As It Is (English Edition) cover"
+                  className={`${styles.cover} ${
+                    bookEdition === 'english' ? styles.coverVisible : styles.coverHidden
+                  }`}
                   width="340"
                   height="476"
                 />

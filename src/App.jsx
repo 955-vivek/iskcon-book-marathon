@@ -4,6 +4,7 @@ import AdminLayout from './layouts/AdminLayout.jsx';
 import { AdminAuthProvider } from './hooks/useAdminAuth.jsx';
 import Home from './pages/Home.jsx';
 import GalleryPage from './pages/GalleryPage.jsx';
+import SponsorsPage from './pages/SponsorsPage.jsx';
 import NotFound from './pages/NotFound.jsx';
 import AdminLogin from './pages/AdminLogin.jsx';
 import AdminDashboard from './pages/AdminDashboard.jsx';
@@ -25,6 +26,7 @@ export default function App() {
       {/* Public website */}
       <Route element={<MainLayout />}>
         <Route path="/" element={<Home />} />
+        <Route path="/sponsors" element={<SponsorsPage />} />
         <Route path="/gallery" element={<GalleryPage />} />
         <Route path="*" element={<NotFound />} />
       </Route>

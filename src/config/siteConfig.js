@@ -10,7 +10,7 @@ export const siteConfig = {
   // Replace the files in /public/images with your authorized images.
   // Update these paths if your file name or format is different.
   logoPath: 'images/iskcon-logo.png',
-  gitaCoverPath: 'images/gita-cover.png',
+  gitaCoverPath: 'images/hindi-gita-cover.png',
 
   // Navigation items. "id" must match a section id on the Home page.
   navLinks: [
@@ -27,23 +27,6 @@ export const siteConfig = {
     text: 'Help us share the timeless wisdom of Bhagavad Gita by supporting its distribution and making spiritual knowledge accessible to more people.',
     primaryCta: 'Sponsor Bhagavad Gitas',
     secondaryCta: 'Explore Our Mission',
-  },
-
-  // ---------------- Verse ----------------
-  verse: {
-    reference: 'Bhagavad Gita 18.68',
-    sanskrit: [
-      'य इदं परमं गुह्यं मद्भक्तेष्वभिधास्यति ।',
-      'भक्तिं मयि परां कृत्वा मामेवैष्यत्यसंशयः ॥ ६८ ॥',
-    ],
-    transliteration: [
-      'ya idaṁ paramaṁ guhyaṁ',
-      'mad-bhakteṣv abhidhāsyati',
-      'bhaktiṁ mayi parāṁ kṛtvā',
-      'mām evaiṣyaty asaṁśayaḥ',
-    ],
-    translation:
-      'For one who explains this supreme secret to the devotees, pure devotional service is guaranteed, and at the end he will come back to Me.',
   },
 
   // ---------------- Mission ----------------
@@ -73,22 +56,33 @@ export const siteConfig = {
 
   // ---------------- Sponsorship ----------------
   sponsorship: {
-    // Cost of ONE Bhagavad Gita in rupees. Keep null until the real
-    // price is confirmed. Example: pricePerBook: 250
+    // Kept as null on purpose. The form uses this only when there is ONE
+    // price for every book. We now have two editions (see "pricing" below),
+    // so the form does not auto-fill the amount.
     pricePerBook: null,
 
-    // Suggested quantities. Edit, add or remove freely.
-    tiers: [
-      { id: 'tier-1', quantity: 1, label: 'Single Gita' },
-      { id: 'tier-2', quantity: 5, label: 'Small Offering' },
-      { id: 'tier-3', quantity: 11, label: 'Community Offering' },
-      { id: 'tier-4', quantity: 21, label: 'Grand Offering' },
-    ],
+    // Price of ONE book, in rupees, for each edition.
+    pricing: {
+      hindi: {
+        label: 'Hindi Edition',
+        price: 200,
+        coverPath: 'images/hindi-gita-cover.png',
+      },
+      english: {
+        label: 'English Edition',
+        price: 250,
+        coverPath: 'images/english-gita-cover.png',
+      },
+    },
+
+    // Rows of the price table. Edit, add or remove freely.
+    // Amounts are calculated automatically: quantity x price.
+    quantities: [251, 108, 51, 25],
 
     steps: [
       {
-        title: 'Choose quantity',
-        text: 'Decide how many Bhagavad Gitas you wish to sponsor.',
+        title: 'Choose edition and quantity',
+        text: 'Pick Hindi or English and decide how many Bhagavad Gitas you wish to sponsor.',
       },
       {
         title: 'Fill the form',
@@ -110,7 +104,7 @@ export const siteConfig = {
   // Leave upiId / payeeName as '' to show a "to be added" notice.
   payment: {
     // QR image inside /public/images. Replace the file or change this path.
-    qrPath: 'images/iskcon_pb_bd.PNG',
+    qrPath: 'images/upi-qr.png',
     upiId: 'mab0450984a0289956@yesbank', // e.g. 'name@bank'
     payeeName: 'INTERNATIONAL SOCIETY FOR KRISHNA CONSCIOUSNESS', // the name that appears in your UPI app
     instructions: [

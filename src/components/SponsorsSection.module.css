@@ -1,0 +1,120 @@
+.header {
+  max-width: 660px;
+  margin: 0 auto 2.5rem;
+  text-align: center;
+}
+
+.heading {
+  margin: 0 0 0.65rem;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4.2vw, 2.9rem);
+  font-weight: 700;
+  color: #6d2f24;
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: #59483d;
+}
+
+.empty {
+  max-width: 540px;
+  margin: 0 auto;
+  padding: 1.75rem 1.25rem;
+  text-align: center;
+  background: #fffdf8;
+  border: 1px dashed #c9a66b;
+  border-radius: var(--radius-md);
+  color: #59483d;
+}
+
+.empty p {
+  margin: 0;
+}
+
+/* ---------- Mobile & Tablet Horizontal Swipeable Carousel ---------- */
+
+.carousel {
+  display: flex;
+  gap: 1rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 0.35rem 0.25rem 0.75rem;
+}
+
+.carousel::-webkit-scrollbar {
+  display: none;
+}
+
+.carouselCard {
+  flex: 0 0 85%;
+  scroll-snap-align: center;
+  min-width: 0;
+}
+
+.dots {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(201, 166, 107, 0.45);
+  cursor: pointer;
+  transition: width 0.2s ease, background 0.2s ease;
+}
+
+.dotActive {
+  width: 22px;
+  background: #b86b1d;
+}
+
+.actions {
+  margin-top: 2rem;
+  text-align: center;
+}
+
+.viewAllBtn {
+  color: #6d2f24;
+  border-color: #6d2f24;
+}
+
+/* ---------- Tablet ---------- */
+
+@media (min-width: 640px) {
+  .carouselCard {
+    flex: 0 0 46%;
+    scroll-snap-align: start;
+  }
+}
+
+/* ---------- Desktop: 3 Even Horizontal Cards ---------- */
+
+@media (min-width: 960px) {
+  .carousel {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+    overflow-x: visible;
+    scroll-snap-type: none;
+    padding: 0.25rem 0;
+  }
+
+  .carouselCard {
+    flex: initial;
+  }
+
+  .dots {
+    display: none;
+  }
+}

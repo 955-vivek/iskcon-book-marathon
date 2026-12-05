@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { siteConfig } from '../config/siteConfig.js';
 import { validateSponsorship, cleanPhone } from '../utils/validation.js';
 import { submitSponsorship } from '../services/sponsorshipService.js';
 import ScreenshotUpload from './ScreenshotUpload.jsx';
+import SponsorPhotoUpload from './SponsorPhotoUpload.jsx';
 import styles from './SponsorshipForm.module.css';
 
 const EMPTY_VALUES = {
@@ -13,6 +14,7 @@ const EMPTY_VALUES = {
   books: '',
   amount: '',
   message: '',
+  publicDisplayConsent: false,
   consent: false,
   website: '', // honeypot: real people never see or fill this
 };
@@ -36,13 +38,28 @@ function Field({ id, label, optional, hint, error, children }) {
   );
 }
 
-export default function SponsorshipForm() {
+export default function SponsorshipForm({
+  selectedEdition,
+  selectedQuantity,
+  onQuantityChange,
+  onAmountOverride,
+}) {
   const { pricePerBook } = siteConfig.sponsorship;
   const { maxBooks, maxMessageLength } = siteConfig.form;
-  const priceKnown = pricePerBook !== null && pricePerBook !== undefined;
+  const activeBookPrice = selectedEdition?.price ?? pricePerBook;
+  const priceKnown = activeBookPrice !== null && activeBookPrice !== undefined;
 
-  const [values, setValues] = useState(EMPTY_VALUES);
+  const [values, setValues] = useState(() => ({
+    ...EMPTY_VALUES,
+    books: selectedQuantity > 0 ? String(selectedQuantity) : '',
+    amount:
+      selectedQuantity > 0 && activeBookPrice
+        ? String(selectedQuantity * activeBookPrice)
+        : '',
+  }));
   const [screenshot, setScreenshot] = useState(null);
+  const [sponsorPhoto, setSponsorPhoto] = useState(null);
+  const [uploadProgress, setUploadProgress] = useState('');
   const [errors, setErrors] = useState({});
   const [attempted, setAttempted] = useState(false);
   const [amountEdited, setAmountEdited] = useState(false);
@@ -52,22 +69,44 @@ export default function SponsorshipForm() {
 
   const submitting = status === 'submitting';
 
+  // Sync form quantity and amount when edition or package changes above.
+  useEffect(() => {
+    if (!selectedQuantity || selectedQuantity <= 0 || !activeBookPrice) return;
+    setAmountEdited(false);
+    setValues((prev) => ({
+      ...prev,
+      books: String(selectedQuantity),
+      amount: String(selectedQuantity * activeBookPrice),
+    }));
+  }, [selectedEdition?.key, selectedEdition?.price, selectedQuantity, activeBookPrice]);
+
   // After the first submit attempt, re-check as the person fixes things.
-  function recheck(nextValues, nextFile) {
-    if (attempted) setErrors(validateSponsorship(nextValues, nextFile));
+  function recheck(nextValues, nextFile, nextPhoto = sponsorPhoto) {
+    if (attempted) {
+      setErrors(validateSponsorship(nextValues, nextFile, nextPhoto));
+    }
   }
 
   function handleChange(event) {
     const { name, value, type, checked } = event.target;
     let nextValues = { ...values, [name]: type === 'checkbox' ? checked : value };
 
-    if (name === 'amount') setAmountEdited(true);
+    if (name === 'amount') {
+      setAmountEdited(true);
+      const parsedAmount = Number(value);
+      onAmountOverride?.(parsedAmount > 0 ? parsedAmount : null);
+    }
 
     // If a price is configured, suggest the amount until the person edits it.
-    if (name === 'books' && priceKnown && !amountEdited) {
+    if (name === 'books') {
       const qty = Number(value);
-      nextValues.amount =
-        Number.isInteger(qty) && qty > 0 ? String(qty * pricePerBook) : '';
+      if (Number.isInteger(qty) && qty > 0) {
+        onQuantityChange?.(qty);
+      }
+      if (priceKnown && !amountEdited) {
+        nextValues.amount =
+          Number.isInteger(qty) && qty > 0 ? String(qty * activeBookPrice) : '';
+      }
     }
 
     setValues(nextValues);
@@ -76,39 +115,65 @@ export default function SponsorshipForm() {
 
   function handleScreenshotChange(file) {
     setScreenshot(file);
-    recheck(values, file);
+    recheck(values, file, sponsorPhoto);
+  }
+
+  function handleSponsorPhotoChange(file, photoError) {
+    setSponsorPhoto(file);
+    if (photoError) {
+      setErrors((prev) => ({ ...prev, sponsorPhoto: photoError }));
+    } else {
+      setErrors((prev) => {
+        const next = { ...prev };
+        delete next.sponsorPhoto;
+        return next;
+      });
+    }
+    recheck(values, screenshot, file);
   }
 
   async function handleSubmit(event) {
     event.preventDefault();
     setServerError('');
+    setUploadProgress('');
     setAttempted(true);
 
-    const found = validateSponsorship(values, screenshot);
+    const found = validateSponsorship(values, screenshot, sponsorPhoto);
     setErrors(found);
 
     const firstInvalid = Object.keys(found)[0];
     if (firstInvalid) {
-      document.getElementById(`field-${firstInvalid}`)?.focus();
+      const targetId =
+        firstInvalid === 'sponsorPhoto'
+          ? 'field-sponsor-photo'
+          : `field-${firstInvalid}`;
+      document.getElementById(targetId)?.focus();
       return;
     }
 
     setStatus('submitting');
     try {
-      const response = await submitSponsorship({
-        fullName: values.fullName.trim(),
-        email: values.email.trim().toLowerCase(),
-        phone: cleanPhone(values.phone),
-        city: values.city.trim(),
-        books: Number(values.books),
-        amount: Number(values.amount),
-        message: values.message.trim(),
-        website: values.website,
-        screenshot,
-      });
+      const response = await submitSponsorship(
+        {
+          fullName: values.fullName.trim(),
+          email: values.email.trim().toLowerCase(),
+          phone: cleanPhone(values.phone),
+          city: values.city.trim(),
+          books: Number(values.books),
+          amount: Number(values.amount),
+          message: values.message.trim(),
+          website: values.website,
+          screenshot,
+          sponsorPhoto,
+          publicDisplayConsent: Boolean(values.publicDisplayConsent),
+        },
+        (progressMsg) => setUploadProgress(progressMsg)
+      );
       setResult(response);
+      setUploadProgress('');
       setStatus('success');
     } catch (error) {
+      setUploadProgress('');
       setServerError(
         error?.message || 'Something went wrong. Please try again in a moment.'
       );
@@ -119,6 +184,8 @@ export default function SponsorshipForm() {
   function handleReset() {
     setValues(EMPTY_VALUES);
     setScreenshot(null);
+    setSponsorPhoto(null);
+    setUploadProgress('');
     setErrors({});
     setAttempted(false);
     setAmountEdited(false);
@@ -315,6 +382,41 @@ export default function SponsorshipForm() {
       </div>
 
       <div className={styles.field}>
+        <span className={styles.label}>Your Photo (Optional)</span>
+        <p className={styles.hint} style={{ marginTop: 0, marginBottom: '0.55rem' }}>
+          Upload your photo to be featured among the supporters of the Bhagavad
+          Gita distribution initiative.
+        </p>
+        <SponsorPhotoUpload
+          file={sponsorPhoto}
+          error={errors.sponsorPhoto}
+          onChange={handleSponsorPhotoChange}
+          disabled={submitting}
+        />
+      </div>
+
+      <div className={styles.field}>
+        <label className={styles.consent}>
+          <input
+            id="field-public-display-consent"
+            name="publicDisplayConsent"
+            type="checkbox"
+            checked={values.publicDisplayConsent}
+            onChange={handleChange}
+            disabled={submitting}
+          />
+          <span>
+            I give permission to display my photo and name in the Sponsors
+            section of this website.{' '}
+            <span className={styles.optional}>
+              (Optional — your photo remains private unless checked, and you can
+              request removal anytime.)
+            </span>
+          </span>
+        </label>
+      </div>
+
+      <div className={styles.field}>
         <label className={styles.consent}>
           <input
             id="field-consent"
@@ -354,7 +456,7 @@ export default function SponsorshipForm() {
         className={`btn btn-primary ${styles.submit}`}
         disabled={submitting}
       >
-        {submitting ? 'Submitting...' : 'Submit sponsorship'}
+        {submitting ? uploadProgress || 'Submitting...' : 'Submit sponsorship'}
       </button>
 
       <p className={styles.footnote}>
