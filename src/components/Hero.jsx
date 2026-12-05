@@ -205,6 +205,26 @@ export default function Hero() {
 
       <div className={`container ${styles.inner}`}>
         <div className={`${styles.content} fade-up`}>
+          <aside className={styles.dedication} aria-label="Dedication to Srila Prabhupada">
+            <div className={styles.dedicationPortraitWrap}>
+              <img
+                src={assetUrl('images/Srila_Prabhupada.png')}
+                alt="His Divine Grace A. C. Bhaktivedanta Swami Prabhupada"
+                className={styles.dedicationPortrait}
+                width="54"
+                height="54"
+              />
+            </div>
+            <div className={styles.dedicationText}>
+              <span className={styles.dedicationEyebrow}>A HUMBLE DEDICATION</span>
+              <span className={styles.dedicationLead}>Dedicated to</span>
+              <strong className={styles.dedicationName}>
+                His Divine Grace A. C. Bhaktivedanta Swami Prabhupada
+              </strong>
+              <span className={styles.dedicationRole}>Founder-Ācārya of ISKCON</span>
+            </div>
+          </aside>
+
           <div className={styles.eyebrowRow}>
             <span className={styles.eyebrowLine} aria-hidden="true" />
             <span className={styles.eyebrow}>

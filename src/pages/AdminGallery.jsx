@@ -48,8 +48,9 @@ export default function AdminGallery() {
     return items;
   }, [items, filter]);
 
-  function handleUploaded(row) {
-    setItems((current) => [row, ...current]);
+  function handleUploaded(rowOrRows) {
+    const added = Array.isArray(rowOrRows) ? rowOrRows : [rowOrRows];
+    setItems((current) => [...added, ...current]);
   }
 
   function handleChanged(updated) {
