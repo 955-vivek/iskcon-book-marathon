@@ -98,12 +98,9 @@ export async function submitSponsorship(data, onProgress) {
     contribution_amount: data.amount,
     message: data.message || null,
     payment_screenshot_path: screenshotPath,
+    sponsor_photo_path: sponsorPhotoPath,
+    public_display_consent: publicConsent,
   };
-
-  if (sponsorPhotoPath !== null || publicConsent) {
-    row.sponsor_photo_path = sponsorPhotoPath;
-    row.public_display_consent = publicConsent;
-  }
 
   const { error: insertError } = await supabase.from('sponsorships').insert(row);
 
@@ -146,6 +143,7 @@ export async function fetchVerifiedSponsors() {
       booksQuantity: Number(row.books_quantity) || 0,
       totalContribution: Number(row.total_contribution) || 0,
       photoUrl,
+      message: row.message || '',
     };
   });
 

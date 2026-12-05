@@ -118,3 +118,6 @@ $$;
 
 revoke all on function public.get_public_sponsors() from public;
 grant execute on function public.get_public_sponsors() to anon, authenticated;
+
+-- Refresh PostgREST schema cache so new columns & RPCs are immediately visible
+notify pgrst, 'reload schema';
