@@ -90,8 +90,8 @@
 
 .dedicationPortraitWrap {
   flex-shrink: 0;
-  width: 50px;
-  height: 50px;
+  width: clamp(62px, 6vw, 76px);
+  height: clamp(62px, 6vw, 76px);
   padding: 2px;
   border-radius: 50%;
   border: 1.5px solid #c9a66b;

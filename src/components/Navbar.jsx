@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { siteConfig } from '../config/siteConfig.js';
 import { assetUrl } from '../utils/assetUrl.js';
 import useSectionNav from '../hooks/useSectionNav.js';
@@ -49,6 +50,15 @@ export default function Navbar() {
                 </button>
               </li>
             ))}
+            <li className={styles.linkItem}>
+              <Link
+                to="/admin"
+                className={styles.link}
+                onClick={() => setMenuOpen(false)}
+              >
+                Admin Login
+              </Link>
+            </li>
           </ul>
 
           <button

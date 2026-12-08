@@ -50,6 +50,18 @@
   color: #59483d;
 }
 
+.gatewaySoon {
+  display: inline-block;
+  margin: 0.55rem 0 0;
+  padding: 0.24rem 0.75rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #b86b1d;
+  background: #fff4e2;
+  border: 1px dashed rgba(201, 166, 107, 0.8);
+  border-radius: 999px;
+}
+
 /* ---------- Exact Amount Banner ---------- */
 
 .amountBanner {

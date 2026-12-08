@@ -63,6 +63,18 @@
   grid-template-columns: 1fr;
 }
 
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.7rem;
+}
+
+.sectionHeader .heading {
+  margin-bottom: 0;
+}
+
 .heading {
   margin-bottom: 0.7rem;
   font-family: var(--font-body);
@@ -70,6 +82,99 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--saffron-deep);
+}
+
+.editBtn {
+  padding: 0.3rem 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--maroon);
+  background: var(--white-warm);
+  border: 1px solid rgba(90, 31, 26, 0.25);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.editBtn:hover:not(:disabled) {
+  background: var(--cream-deep);
+  border-color: var(--maroon);
+}
+
+.editSavedNote {
+  margin: 0 0 0.75rem;
+  padding: 0.55rem 0.8rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #1e5b37;
+  background: #e1f3e8;
+  border-radius: var(--radius-sm);
+}
+
+.editForm {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 0.9rem;
+  background: var(--white-warm);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+.editSplit {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.7rem;
+}
+
+.editField {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.editField span {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--brown-soft);
+}
+
+.editField input,
+.editField textarea {
+  width: 100%;
+  padding: 0.52rem 0.7rem;
+  font-family: inherit;
+  font-size: 0.92rem;
+  color: var(--brown);
+  background: var(--cream);
+  border: 1px solid rgba(90, 31, 26, 0.22);
+  border-radius: var(--radius-sm);
+}
+
+.editField input:focus,
+.editField textarea:focus {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+  border-color: var(--saffron-deep);
+}
+
+.editError {
+  margin: 0;
+  padding: 0.55rem 0.75rem;
+  font-size: 0.85rem;
+  color: #8c1d18;
+  background: #fdecea;
+  border: 1px solid #f3b8b4;
+  border-radius: var(--radius-sm);
+}
+
+.editActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.25rem;
 }
 
 .details {
@@ -240,6 +345,70 @@
   font-size: 0.78rem;
   text-align: right;
   color: var(--brown-soft);
+}
+
+.emailBox {
+  margin: 0 0 1rem;
+  padding: 0.85rem 1rem;
+  background: var(--white-warm);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.emailRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.emailLabel {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--maroon);
+}
+
+.emailPill {
+  padding: 0.2rem 0.65rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border-radius: 999px;
+}
+
+.email_not_sent {
+  color: var(--brown-soft);
+  background: rgba(110, 90, 78, 0.12);
+}
+
+.email_sent {
+  color: #1f5c39;
+  background: #e1f2e8;
+}
+
+.email_failed {
+  color: #8c1d18;
+  background: #fbe4e2;
+}
+
+.emailMeta {
+  font-size: 0.82rem;
+  color: var(--brown-soft);
+}
+
+.emailFailedRow {
+  margin-top: 0.65rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.55rem;
+}
+
+.emailErrText {
+  margin: 0;
+  font-size: 0.84rem;
+  color: #8c1d18;
 }
 
 .error {

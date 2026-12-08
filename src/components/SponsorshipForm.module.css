@@ -149,20 +149,120 @@
 
 .success {
   text-align: center;
-  padding: 2.5rem 1.5rem;
+  padding: 2.25rem 1.4rem;
+  background: var(--white-warm);
+  border: 1px solid rgba(201, 162, 74, 0.35);
+  border-top: 4px solid var(--gold);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-soft);
+  scroll-margin-top: calc(var(--header-height) + 20px);
 }
 
 .tick {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 3.4rem;
-  height: 3.4rem;
+  width: 3.75rem;
+  height: 3.75rem;
   margin-bottom: 1rem;
-  font-size: 1.6rem;
-  color: #fff;
-  background: linear-gradient(135deg, var(--saffron), var(--saffron-deep));
+  color: #215e3a;
+  background: #e4f3ea;
+  border: 1px solid rgba(46, 125, 79, 0.28);
   border-radius: 50%;
+}
+
+.successTitle {
+  font-size: clamp(1.55rem, 3.2vw, 2rem);
+  margin-bottom: 0.55rem;
+  color: var(--maroon);
+}
+
+.successTitle:focus {
+  outline: none;
+}
+
+.successMessage {
+  max-width: 520px;
+  margin: 0 auto 1.4rem;
+  font-size: 0.96rem;
+  color: var(--brown);
+}
+
+.summaryList {
+  margin: 0 auto 1.25rem;
+  padding: 0.9rem 1.05rem;
+  max-width: 520px;
+  text-align: left;
+  background: var(--cream);
+  border: 1px solid rgba(90, 31, 26, 0.12);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.summaryRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid rgba(90, 31, 26, 0.08);
+}
+
+.summaryRow:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.summaryRow dt {
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--brown-soft);
+}
+
+.summaryRow dd {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--maroon);
+}
+
+.refCode {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem !important;
+  word-break: break-all;
+}
+
+.awaitingBadge {
+  display: inline-block;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #8c4f05;
+  background: #fdebd3;
+  border-radius: 999px;
+}
+
+.importantNotice {
+  max-width: 520px;
+  margin: 0 auto 1.5rem;
+  padding: 0.8rem 1rem;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--maroon);
+  background: rgba(201, 162, 74, 0.14);
+  border-left: 3px solid var(--gold);
+  border-radius: var(--radius-sm);
+  text-align: left;
+}
+
+.successActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
 }
 
 .testNote {
@@ -174,7 +274,8 @@
 }
 
 @media (min-width: 640px) {
-  .form {
+  .form,
+  .success {
     padding: 2.25rem 2rem;
   }
   .grid {

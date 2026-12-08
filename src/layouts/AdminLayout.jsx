@@ -1,4 +1,5 @@
-import { Navigate, NavLink, Outlet } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, Navigate, NavLink, Outlet } from 'react-router-dom';
 import { siteConfig } from '../config/siteConfig.js';
 import { useAdminAuth } from '../hooks/useAdminAuth.jsx';
 import Loader from '../components/Loader.jsx';
@@ -12,6 +13,7 @@ const ADMIN_LINKS = [
 
 export default function AdminLayout() {
   const { status, user, signOut } = useAdminAuth();
+  const [menuOpen, setMenuOpen] = useState(false);
 
   if (status === 'loading') {
     return (
@@ -26,36 +28,80 @@ export default function AdminLayout() {
     return <Navigate to="/admin/login" replace />;
   }
 
+  function closeMenu() {
+    setMenuOpen(false);
+  }
+
   return (
     <div className={styles.shell}>
       <header className={styles.header}>
-        <div className={`container ${styles.inner}`}>
-          <div className={styles.brand}>
-            <strong>{siteConfig.shortName}</strong>
-            <span>Admin</span>
+        <div className={styles.inner}>
+          <div className={styles.topRow}>
+            <Link
+              to="/"
+              className={styles.backHome}
+              onClick={closeMenu}
+              aria-label="Back to public homepage"
+            >
+              <span aria-hidden="true">&larr;</span>
+              <span>Back to Home</span>
+            </Link>
+            <span className={`${styles.badge} ${styles.badgeMobile}`}>
+              Admin
+            </span>
           </div>
 
-          <nav className={styles.nav} aria-label="Admin navigation">
-            {ADMIN_LINKS.map((link) => (
-              <NavLink
-                key={link.to}
-                to={link.to}
-                className={({ isActive }) =>
-                  `${styles.link} ${isActive ? styles.active : ''}`
-                }
-              >
-                {link.label}
-              </NavLink>
-            ))}
-          </nav>
+          <span className={styles.divider} aria-hidden="true" />
 
-          <div className={styles.account}>
-            <span className={styles.email} title={user?.email}>
-              {user?.email}
-            </span>
-            <button type="button" className={styles.signOut} onClick={signOut}>
-              Sign out
+          <div className={styles.brandRow}>
+            <div className={styles.brand}>
+              <strong className={styles.brandTitle}>{siteConfig.shortName}</strong>
+              <span className={`${styles.badge} ${styles.badgeDesktop}`}>
+                Admin
+              </span>
+            </div>
+
+            <button
+              type="button"
+              className={styles.toggle}
+              onClick={() => setMenuOpen((open) => !open)}
+              aria-expanded={menuOpen}
+              aria-controls="admin-navigation"
+              aria-label={menuOpen ? 'Close admin menu' : 'Open admin menu'}
+            >
+              <span className={`${styles.bar} ${menuOpen ? styles.barTop : ''}`} />
+              <span className={`${styles.bar} ${menuOpen ? styles.barMid : ''}`} />
+              <span className={`${styles.bar} ${menuOpen ? styles.barBot : ''}`} />
             </button>
+          </div>
+
+          <div
+            id="admin-navigation"
+            className={`${styles.menu} ${menuOpen ? styles.menuOpen : ''}`}
+          >
+            <nav className={styles.nav} aria-label="Admin navigation">
+              {ADMIN_LINKS.map((link) => (
+                <NavLink
+                  key={link.to}
+                  to={link.to}
+                  onClick={closeMenu}
+                  className={({ isActive }) =>
+                    `${styles.link} ${isActive ? styles.active : ''}`
+                  }
+                >
+                  {link.label}
+                </NavLink>
+              ))}
+            </nav>
+
+            <div className={styles.account}>
+              <span className={styles.email} title={user?.email}>
+                {user?.email}
+              </span>
+              <button type="button" className={styles.signOut} onClick={signOut}>
+                Sign out
+              </button>
+            </div>
           </div>
         </div>
       </header>

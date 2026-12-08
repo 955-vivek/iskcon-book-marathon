@@ -2,8 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import {
   SPONSORSHIP_STATUSES,
   getScreenshotUrl,
+  sendVerificationEmail,
   updateSponsorship,
+  updateSponsorshipDetails,
 } from '../services/adminService.js';
+import { cleanPhone } from '../utils/validation.js';
 import Loader from './Loader.jsx';
 import styles from './SponsorshipDetail.module.css';
 
@@ -39,8 +42,29 @@ export default function SponsorshipDetail({ item, relatedCount, onClose, onSaved
   const [saveError, setSaveError] = useState('');
   const [saved, setSaved] = useState(false);
 
+  const [emailInfo, setEmailInfo] = useState({
+    status: item.email_status || 'not_sent',
+    sentAt: item.email_sent_at || null,
+    error: item.email_error || '',
+  });
+  const [sendingEmail, setSendingEmail] = useState(false);
+
   const [shot, setShot] = useState({ state: 'loading', url: '' }); // loading | ready | error
   const [shotKey, setShotKey] = useState(0);
+
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState({
+    fullName: item.full_name || '',
+    email: item.email || '',
+    phone: item.phone || '',
+    city: item.city || '',
+    booksQuantity: String(item.books_quantity ?? ''),
+    contributionAmount: String(item.contribution_amount ?? ''),
+    message: item.message || '',
+  });
+  const [editSaving, setEditSaving] = useState(false);
+  const [editError, setEditError] = useState('');
+  const [editSaved, setEditSaved] = useState(false);
 
   const changed =
     status !== item.status || note.trim() !== (item.admin_note || '').trim();
@@ -83,7 +107,33 @@ export default function SponsorshipDetail({ item, relatedCount, onClose, onSaved
     };
   }, [item.payment_screenshot_path, shotKey]);
 
+  async function triggerEmail() {
+    setSendingEmail(true);
+    try {
+      const res = await sendVerificationEmail(item.id);
+      const nextStatus = res?.email_status || (res?.ok ? 'sent' : 'failed');
+      const nextSentAt = res?.email_sent_at || null;
+      const nextError = res?.email_error || '';
+      setEmailInfo({
+        status: nextStatus,
+        sentAt: nextSentAt,
+        error: nextError,
+      });
+      onSaved({
+        id: item.id,
+        email_status: nextStatus,
+        email_sent_at: nextSentAt,
+        email_error: nextError || null,
+      });
+    } finally {
+      setSendingEmail(false);
+    }
+  }
+
   async function handleSave() {
+    const transitionedToVerified =
+      item.status !== 'verified' && status === 'verified';
+
     setSaving(true);
     setSaveError('');
     setSaved(false);
@@ -91,6 +141,12 @@ export default function SponsorshipDetail({ item, relatedCount, onClose, onSaved
       const updated = await updateSponsorship(item.id, { status, adminNote: note });
       onSaved(updated);
       setSaved(true);
+
+      // Automatically send confirmation email ONLY on transition to verified,
+      // and never if already sent. Verification stays saved even if email fails.
+      if (transitionedToVerified && emailInfo.status !== 'sent') {
+        await triggerEmail();
+      }
     } catch (error) {
       console.error('Saving status failed:', error);
       setSaveError(error.message || 'Could not save. Please try again.');
@@ -101,6 +157,93 @@ export default function SponsorshipDetail({ item, relatedCount, onClose, onSaved
 
   function handleBackdrop(event) {
     if (event.target === event.currentTarget) onClose();
+  }
+
+  function startEditing() {
+    setDraft({
+      fullName: item.full_name || '',
+      email: item.email || '',
+      phone: item.phone || '',
+      city: item.city || '',
+      booksQuantity: String(item.books_quantity ?? ''),
+      contributionAmount: String(item.contribution_amount ?? ''),
+      message: item.message || '',
+    });
+    setEditError('');
+    setEditSaved(false);
+    setEditing(true);
+  }
+
+  function cancelEditing() {
+    setEditing(false);
+    setEditError('');
+  }
+
+  function handleDraftChange(event) {
+    const { name, value } = event.target;
+    setDraft((prev) => ({ ...prev, [name]: value }));
+  }
+
+  async function handleSaveDetails(event) {
+    event.preventDefault();
+    const name = draft.fullName.trim();
+    const email = draft.email.trim().toLowerCase();
+    const phone = cleanPhone(draft.phone);
+    const city = draft.city.trim();
+    const qty = Number(draft.booksQuantity);
+    const amount = Number(draft.contributionAmount);
+    const msg = draft.message.trim();
+
+    if (name.length < 2 || name.length > 100) {
+      setEditError('Full name must be between 2 and 100 characters.');
+      return;
+    }
+    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      setEditError('Please enter a valid email address.');
+      return;
+    }
+    if (!/^\+?[0-9]{10,15}$/.test(phone)) {
+      setEditError('Phone number must be 10 to 15 digits (optional +).');
+      return;
+    }
+    if (city.length < 2 || city.length > 60) {
+      setEditError('City must be between 2 and 60 characters.');
+      return;
+    }
+    if (!Number.isInteger(qty) || qty < 1 || qty > 10000) {
+      setEditError('Gitas sponsored must be a whole number between 1 and 10,000.');
+      return;
+    }
+    if (Number.isNaN(amount) || amount <= 0 || amount > 10000000) {
+      setEditError('Amount claimed must be greater than 0 and up to 1,00,00,000.');
+      return;
+    }
+    if (msg.length > 500) {
+      setEditError('Message must be 500 characters or fewer.');
+      return;
+    }
+
+    setEditSaving(true);
+    setEditError('');
+    try {
+      const updated = await updateSponsorshipDetails(item.id, {
+        fullName: name,
+        email,
+        phone,
+        city,
+        booksQuantity: qty,
+        contributionAmount: amount,
+        message: msg,
+      });
+      onSaved(updated);
+      setEditing(false);
+      setEditSaved(true);
+    } catch (error) {
+      console.error('Updating sponsorship details failed:', error);
+      setEditError(error.message || 'Could not update details. Please try again.');
+    } finally {
+      setEditSaving(false);
+    }
   }
 
   return (
@@ -133,37 +276,182 @@ export default function SponsorshipDetail({ item, relatedCount, onClose, onSaved
         <div className={styles.columns}>
           {/* Left: donor details */}
           <section>
-            <h3 className={styles.heading}>Donor details</h3>
-            <dl className={styles.details}>
-              <div>
-                <dt>Email</dt>
-                <dd>
-                  <a href={`mailto:${item.email}`}>{item.email}</a>
-                </dd>
-              </div>
-              <div>
-                <dt>Phone / WhatsApp</dt>
-                <dd>
-                  <a href={`tel:${item.phone}`}>{item.phone}</a>
-                </dd>
-              </div>
-              <div>
-                <dt>City</dt>
-                <dd>{item.city}</dd>
-              </div>
-              <div>
-                <dt>Gitas sponsored</dt>
-                <dd>{item.books_quantity}</dd>
-              </div>
-              <div>
-                <dt>Amount claimed</dt>
-                <dd>{formatMoney(item.contribution_amount)}</dd>
-              </div>
-              <div>
-                <dt>Message</dt>
-                <dd>{item.message ? item.message : <em>No message</em>}</dd>
-              </div>
-            </dl>
+            <div className={styles.sectionHeader}>
+              <h3 className={styles.heading}>Donor details</h3>
+              {!editing ? (
+                <button
+                  type="button"
+                  className={styles.editBtn}
+                  onClick={startEditing}
+                >
+                  Edit details
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className={styles.editBtn}
+                  onClick={cancelEditing}
+                  disabled={editSaving}
+                >
+                  Cancel
+                </button>
+              )}
+            </div>
+
+            {editSaved && !editing && (
+              <p className={styles.editSavedNote} role="status">
+                Donor details updated.
+              </p>
+            )}
+
+            {editing ? (
+              <form className={styles.editForm} onSubmit={handleSaveDetails}>
+                <label className={styles.editField}>
+                  <span>Full name</span>
+                  <input
+                    name="fullName"
+                    type="text"
+                    value={draft.fullName}
+                    onChange={handleDraftChange}
+                    disabled={editSaving}
+                    required
+                  />
+                </label>
+
+                <label className={styles.editField}>
+                  <span>Email</span>
+                  <input
+                    name="email"
+                    type="email"
+                    value={draft.email}
+                    onChange={handleDraftChange}
+                    disabled={editSaving}
+                    required
+                  />
+                </label>
+
+                <label className={styles.editField}>
+                  <span>Phone / WhatsApp</span>
+                  <input
+                    name="phone"
+                    type="tel"
+                    value={draft.phone}
+                    onChange={handleDraftChange}
+                    disabled={editSaving}
+                    required
+                  />
+                </label>
+
+                <label className={styles.editField}>
+                  <span>City</span>
+                  <input
+                    name="city"
+                    type="text"
+                    value={draft.city}
+                    onChange={handleDraftChange}
+                    disabled={editSaving}
+                    required
+                  />
+                </label>
+
+                <div className={styles.editSplit}>
+                  <label className={styles.editField}>
+                    <span>Gitas sponsored</span>
+                    <input
+                      name="booksQuantity"
+                      type="number"
+                      min="1"
+                      max="10000"
+                      value={draft.booksQuantity}
+                      onChange={handleDraftChange}
+                      disabled={editSaving}
+                      required
+                    />
+                  </label>
+
+                  <label className={styles.editField}>
+                    <span>Amount claimed (₹)</span>
+                    <input
+                      name="contributionAmount"
+                      type="number"
+                      min="1"
+                      step="0.01"
+                      value={draft.contributionAmount}
+                      onChange={handleDraftChange}
+                      disabled={editSaving}
+                      required
+                    />
+                  </label>
+                </div>
+
+                <label className={styles.editField}>
+                  <span>Message (optional)</span>
+                  <textarea
+                    name="message"
+                    rows={3}
+                    maxLength={500}
+                    value={draft.message}
+                    onChange={handleDraftChange}
+                    disabled={editSaving}
+                  />
+                </label>
+
+                {editError && (
+                  <p className={styles.editError} role="alert">
+                    {editError}
+                  </p>
+                )}
+
+                <div className={styles.editActions}>
+                  <button
+                    type="submit"
+                    className="btn btn-primary"
+                    disabled={editSaving}
+                  >
+                    {editSaving ? 'Saving...' : 'Save details'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-outline"
+                    onClick={cancelEditing}
+                    disabled={editSaving}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <dl className={styles.details}>
+                <div>
+                  <dt>Email</dt>
+                  <dd>
+                    <a href={`mailto:${item.email}`}>{item.email}</a>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Phone / WhatsApp</dt>
+                  <dd>
+                    <a href={`tel:${item.phone}`}>{item.phone}</a>
+                  </dd>
+                </div>
+                <div>
+                  <dt>City</dt>
+                  <dd>{item.city}</dd>
+                </div>
+                <div>
+                  <dt>Gitas sponsored</dt>
+                  <dd>{item.books_quantity}</dd>
+                </div>
+                <div>
+                  <dt>Amount claimed</dt>
+                  <dd>{formatMoney(item.contribution_amount)}</dd>
+                </div>
+                <div>
+                  <dt>Message</dt>
+                  <dd>{item.message ? item.message : <em>No message</em>}</dd>
+                </div>
+              </dl>
+            )}
 
             {relatedCount > 0 && (
               <p className={styles.hint} role="note">
@@ -265,6 +553,49 @@ export default function SponsorshipDetail({ item, relatedCount, onClose, onSaved
           <p className={styles.count}>
             {note.length}/{MAX_NOTE}
           </p>
+
+          {/* Email notification status */}
+          <div className={styles.emailBox}>
+            <div className={styles.emailRow}>
+              <span className={styles.emailLabel}>Confirmation Email:</span>
+              <span
+                className={`${styles.emailPill} ${
+                  styles[`email_${emailInfo.status}`]
+                }`}
+              >
+                {emailInfo.status === 'sent'
+                  ? 'Sent'
+                  : emailInfo.status === 'failed'
+                    ? 'Failed'
+                    : 'Not sent'}
+              </span>
+              {emailInfo.status === 'sent' && emailInfo.sentAt && (
+                <span className={styles.emailMeta}>
+                  on {formatDateTime(emailInfo.sentAt)}
+                </span>
+              )}
+            </div>
+
+            {emailInfo.status === 'failed' && (
+              <div className={styles.emailFailedRow}>
+                {emailInfo.error && (
+                  <p className={styles.emailErrText}>{emailInfo.error}</p>
+                )}
+                {item.status === 'verified' && (
+                  <button
+                    type="button"
+                    className="btn btn-outline"
+                    onClick={triggerEmail}
+                    disabled={sendingEmail || saving}
+                  >
+                    {sendingEmail
+                      ? 'Sending Confirmation Email...'
+                      : 'Resend Confirmation Email'}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
 
           {saveError && (
             <p className={styles.error} role="alert">

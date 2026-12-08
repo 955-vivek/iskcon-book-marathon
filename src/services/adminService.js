@@ -62,6 +62,29 @@ export async function getDashboardCounts() {
   return { total, pending, verified, rejected };
 }
 
+// Fetches live counts and the latest 5 non-sensitive sponsorship records for the dashboard.
+export async function getDashboardOverview() {
+  requireSupabase();
+  const [counts, recentResult] = await Promise.all([
+    getDashboardCounts(),
+    supabase
+      .from('sponsorships')
+      .select(
+        'id, full_name, city, books_quantity, contribution_amount, status, created_at'
+      )
+      .order('created_at', { ascending: false })
+      .limit(5),
+  ]);
+
+  if (recentResult.error) throw recentResult.error;
+
+  return {
+    counts,
+    recent: recentResult.data ?? [],
+    fetchedAt: new Date().toISOString(),
+  };
+}
+
 // ---------------------------------------------------------------------
 // Part 6B: sponsorship management
 // ---------------------------------------------------------------------
@@ -75,12 +98,30 @@ export async function fetchSponsorships() {
   const { data, error } = await supabase
     .from('sponsorships')
     .select(
-      'id, full_name, email, phone, city, books_quantity, contribution_amount, message, payment_screenshot_path, status, admin_note, created_at'
+      'id, full_name, email, phone, city, books_quantity, contribution_amount, message, payment_screenshot_path, status, admin_note, email_status, email_sent_at, email_error, created_at'
     )
     .order('created_at', { ascending: false })
     .limit(500);
 
-  if (error) throw error;
+  if (error) {
+    // Fallback if 06_verification_emails.sql hasn't been executed in Supabase yet
+    if (
+      error.code === '42703' ||
+      error.code === 'PGRST204' ||
+      String(error.message || '').includes('email_status')
+    ) {
+      const fallback = await supabase
+        .from('sponsorships')
+        .select(
+          'id, full_name, email, phone, city, books_quantity, contribution_amount, message, payment_screenshot_path, status, admin_note, created_at'
+        )
+        .order('created_at', { ascending: false })
+        .limit(500);
+      if (fallback.error) throw fallback.error;
+      return fallback.data;
+    }
+    throw error;
+  }
   return data;
 }
 
@@ -124,6 +165,68 @@ export async function updateSponsorship(id, { status, adminNote }) {
     throw new Error('The change was not saved. Please sign in again and retry.');
   }
   return data[0];
+}
+
+// Updates donor-submitted details on a sponsorship record (admin only).
+export async function updateSponsorshipDetails(
+  id,
+  { fullName, email, phone, city, booksQuantity, contributionAmount, message }
+) {
+  requireSupabase();
+
+  const payload = {
+    full_name: fullName.trim(),
+    email: email.trim().toLowerCase(),
+    phone: phone.trim(),
+    city: city.trim(),
+    books_quantity: Number(booksQuantity),
+    contribution_amount: Number(contributionAmount),
+    message: (message || '').trim() || null,
+  };
+
+  const { data, error } = await supabase
+    .from('sponsorships')
+    .update(payload)
+    .eq('id', id)
+    .select(
+      'id, full_name, email, phone, city, books_quantity, contribution_amount, message'
+    );
+
+  if (error) {
+    if (error.code === '42501') {
+      throw new Error(
+        'Permission denied by database. Please run supabase/07_admin_edit_sponsorships.sql in Supabase SQL Editor.'
+      );
+    }
+    throw error;
+  }
+
+  if (!data || data.length === 0) {
+    throw new Error('The details were not saved. Please sign in again and retry.');
+  }
+  return data[0];
+}
+
+// Triggers the secure Supabase Edge Function to send a confirmation email
+// for a verified sponsorship. Idempotent on the server if already sent.
+export async function sendVerificationEmail(sponsorshipId) {
+  requireSupabase();
+
+  const { data, error } = await supabase.functions.invoke(
+    'send-verification-email',
+    { body: { sponsorshipId } }
+  );
+
+  if (error) {
+    return {
+      ok: false,
+      email_status: 'failed',
+      email_sent_at: null,
+      email_error: error.message || 'Could not reach email service.',
+    };
+  }
+
+  return data;
 }
 
 // ---------------------------------------------------------------------

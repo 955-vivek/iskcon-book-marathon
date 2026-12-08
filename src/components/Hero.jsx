@@ -217,7 +217,6 @@ export default function Hero() {
             </div>
             <div className={styles.dedicationText}>
               <span className={styles.dedicationEyebrow}>A HUMBLE DEDICATION</span>
-              <span className={styles.dedicationLead}>Dedicated to</span>
               <strong className={styles.dedicationName}>
                 His Divine Grace A. C. Bhaktivedanta Swami Prabhupada
               </strong>

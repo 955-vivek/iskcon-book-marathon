@@ -49,7 +49,7 @@ function Icon({ type }) {
 }
 
 export default function ContactSection() {
-  const { email, whatsapp, instagram, otherLinks = [] } = siteConfig.contact;
+  const { email, whatsapp, otherLinks = [] } = siteConfig.contact;
 
   // Build one list of contact cards. "href" empty means "not configured yet".
   const items = [
@@ -65,14 +65,7 @@ export default function ContactSection() {
       type: 'whatsapp',
       label: 'WhatsApp',
       href: whatsapp,
-      value: 'Chat with us',
-    },
-    {
-      key: 'instagram',
-      type: 'instagram',
-      label: 'Instagram',
-      href: instagram,
-      value: 'Follow our updates',
+      value: '+91 86301 16527',
     },
     ...otherLinks.map((link) => ({
       key: link.label,

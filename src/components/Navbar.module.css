@@ -81,8 +81,10 @@
 }
 
 .link {
+  display: block;
   width: 100%;
   text-align: left;
+  text-decoration: none;
   background: none;
   border: 0;
   padding: 0.7rem 0.25rem;

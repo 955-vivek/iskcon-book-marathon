@@ -11,6 +11,12 @@ const FILTERS = [
   { key: 'rejected', label: 'Rejected' },
 ];
 
+const EMAIL_STATUS_LABELS = {
+  not_sent: 'Email: Not sent',
+  sent: 'Email: Sent',
+  failed: 'Email: Failed',
+};
+
 function formatMoney(value) {
   return Number(value).toLocaleString('en-IN', {
     style: 'currency',
@@ -80,12 +86,37 @@ export default function AdminSponsorships() {
     ? rows.filter((row) => row.id !== selected.id && row.phone === selected.phone).length
     : 0;
 
-  // After a save, update that row in the list without reloading everything.
+  // After a save or email update, merge that row in the list.
   function handleSaved(updated) {
     setRows((current) =>
       current.map((row) =>
         row.id === updated.id
-          ? { ...row, status: updated.status, admin_note: updated.admin_note }
+          ? {
+              ...row,
+              full_name: updated.full_name ?? row.full_name,
+              email: updated.email ?? row.email,
+              phone: updated.phone ?? row.phone,
+              city: updated.city ?? row.city,
+              books_quantity: updated.books_quantity ?? row.books_quantity,
+              contribution_amount:
+                updated.contribution_amount ?? row.contribution_amount,
+              message:
+                updated.message !== undefined ? updated.message : row.message,
+              status: updated.status ?? row.status,
+              admin_note:
+                updated.admin_note !== undefined
+                  ? updated.admin_note
+                  : row.admin_note,
+              email_status: updated.email_status ?? row.email_status,
+              email_sent_at:
+                updated.email_sent_at !== undefined
+                  ? updated.email_sent_at
+                  : row.email_sent_at,
+              email_error:
+                updated.email_error !== undefined
+                  ? updated.email_error
+                  : row.email_error,
+            }
           : row
       )
     );
@@ -173,8 +204,17 @@ export default function AdminSponsorships() {
                       </span>
                       <span>{formatMoney(row.contribution_amount)}</span>
                     </span>
-                    <span className={`${styles.badge} ${styles[row.status]}`}>
-                      {row.status}
+                    <span className={styles.badges}>
+                      <span className={`${styles.badge} ${styles[row.status]}`}>
+                        {row.status}
+                      </span>
+                      <span
+                        className={`${styles.emailBadge} ${
+                          styles[`email_${row.email_status || 'not_sent'}`]
+                        }`}
+                      >
+                        {EMAIL_STATUS_LABELS[row.email_status || 'not_sent']}
+                      </span>
                     </span>
                   </button>
                 </li>

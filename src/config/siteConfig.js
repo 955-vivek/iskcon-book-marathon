@@ -36,20 +36,20 @@ export const siteConfig = {
     heading: 'Making timeless wisdom accessible',
     paragraphs: [
       'The Bhagavad Gita is a timeless scripture that many people turn to for spiritual guidance and clarity. This initiative invites supporters to take part in sharing it with more people.',
-      '[Edit this paragraph] Describe your initiative here: who organizes it, where the books will be distributed and what you hope to achieve. Add only facts you can confirm.',
+      "Inspired by Śrīla Prabhupāda's instructions to make transcendental literature available to everyone, this initiative aims to share the teachings of the Bhagavad Gita with more people. Through collective support and book distribution, we hope to reach students, families, young professionals and communities, giving more people an opportunity to read and explore the wisdom of the Bhagavad Gita.",
     ],
     pillars: [
       {
         title: 'Sponsor',
-        text: '[Edit] Explain how a sponsorship supports the distribution of books.',
+        text: 'Your sponsorship helps cover the cost of Bhagavad Gita copies so that more people can receive and read them. You can support the distribution of one book or contribute towards multiple copies.',
       },
       {
         title: 'Distribute',
-        text: '[Edit] Describe how and where the books will be given to readers.',
+        text: 'The sponsored books are shared with students, young professionals, families and members of local communities. Our aim is to reach people from different walks of life and give them an opportunity to explore the teachings of the Bhagavad Gita.',
       },
       {
         title: 'Share the Journey',
-        text: '[Edit] Mention how photographs and updates will be shared in the gallery.',
+        text: 'Every book distributed is part of a shared effort. Through our Distribution Gallery, we share photographs and updates from the campaign so supporters can see how their contributions are helping spread the message of the Bhagavad Gita.',
       },
     ],
   },
@@ -127,9 +127,9 @@ export const siteConfig = {
 
   // Contact details: fill these in when you have real, approved ones.
   contact: {
-    email: '', // e.g. 'name@example.org'
-    whatsapp: '', // full link, e.g. 'https://wa.me/91XXXXXXXXXX'
-    instagram: '', // full link, e.g. 'https://instagram.com/yourhandle'
+    email: 'iskconbookdistribution@gmail.com',
+    whatsapp: 'https://wa.me/918630116527',
+    instagram: '',
     // Optional extras, e.g. { label: 'YouTube', url: 'https://...' }
     otherLinks: [],
   },
@@ -139,5 +139,5 @@ export const siteConfig = {
     'Personal details submitted through this website are used only to manage sponsorships and are never displayed publicly.',
 
   disclaimer:
-    'This website is an independent initiative. Use of the ISKCON name and logo is subject to appropriate authorization.',
+    'This initiative is conducted with the appropriate authorization and guidance. This website serves as a platform to support Bhagavad Gita book distribution and share campaign updates.',
 };

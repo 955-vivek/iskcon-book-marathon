@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { siteConfig } from '../config/siteConfig.js';
 import { validateSponsorship, cleanPhone } from '../utils/validation.js';
 import { submitSponsorship } from '../services/sponsorshipService.js';
+import useSectionNav from '../hooks/useSectionNav.js';
 import ScreenshotUpload from './ScreenshotUpload.jsx';
 import SponsorPhotoUpload from './SponsorPhotoUpload.jsx';
 import styles from './SponsorshipForm.module.css';
@@ -66,8 +68,21 @@ export default function SponsorshipForm({
   const [status, setStatus] = useState('idle'); // idle | submitting | success
   const [serverError, setServerError] = useState('');
   const [result, setResult] = useState(null);
+  const confirmationCardRef = useRef(null);
+  const confirmationHeadingRef = useRef(null);
+  const goToSection = useSectionNav();
 
   const submitting = status === 'submitting';
+
+  // Smoothly scroll the confirmation card into view and focus its heading on success.
+  useEffect(() => {
+    if (status !== 'success') return;
+    confirmationCardRef.current?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    });
+    confirmationHeadingRef.current?.focus({ preventScroll: true });
+  }, [status]);
 
   // Sync form quantity and amount when edition or package changes above.
   useEffect(() => {
@@ -134,6 +149,7 @@ export default function SponsorshipForm({
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (submitting) return;
     setServerError('');
     setUploadProgress('');
     setAttempted(true);
@@ -147,9 +163,16 @@ export default function SponsorshipForm({
         firstInvalid === 'sponsorPhoto'
           ? 'field-sponsor-photo'
           : `field-${firstInvalid}`;
-      document.getElementById(targetId)?.focus();
+      const targetEl = document.getElementById(targetId);
+      if (targetEl) {
+        targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        targetEl.focus({ preventScroll: true });
+      }
       return;
     }
+
+    const submittedBooks = Number(values.books);
+    const submittedEdition = selectedEdition?.label || '';
 
     setStatus('submitting');
     try {
@@ -159,7 +182,7 @@ export default function SponsorshipForm({
           email: values.email.trim().toLowerCase(),
           phone: cleanPhone(values.phone),
           city: values.city.trim(),
-          books: Number(values.books),
+          books: submittedBooks,
           amount: Number(values.amount),
           message: values.message.trim(),
           website: values.website,
@@ -169,7 +192,12 @@ export default function SponsorshipForm({
         },
         (progressMsg) => setUploadProgress(progressMsg)
       );
-      setResult(response);
+      setResult({
+        id: response?.id || '',
+        books: submittedBooks,
+        editionLabel: submittedEdition,
+        simulated: Boolean(response?.simulated),
+      });
       setUploadProgress('');
       setStatus('success');
     } catch (error) {
@@ -181,8 +209,15 @@ export default function SponsorshipForm({
     }
   }
 
-  function handleReset() {
-    setValues(EMPTY_VALUES);
+  function handleSponsorMore() {
+    setValues({
+      ...EMPTY_VALUES,
+      books: selectedQuantity > 0 ? String(selectedQuantity) : '',
+      amount:
+        selectedQuantity > 0 && activeBookPrice
+          ? String(selectedQuantity * activeBookPrice)
+          : '',
+    });
     setScreenshot(null);
     setSponsorPhoto(null);
     setUploadProgress('');
@@ -196,26 +231,102 @@ export default function SponsorshipForm({
 
   if (status === 'success') {
     return (
-      <div className={`card ${styles.success}`} role="status">
+      <div
+        ref={confirmationCardRef}
+        className={`card ${styles.success}`}
+        role="status"
+        aria-live="polite"
+      >
         <span className={styles.tick} aria-hidden="true">
-          &#10003;
+          <svg
+            width="28"
+            height="28"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M5 13l4 4L19 7" />
+          </svg>
         </span>
-        <h3>Thank you for your submission</h3>
+
+        <h3
+          ref={confirmationHeadingRef}
+          tabIndex={-1}
+          className={styles.successTitle}
+        >
+          Thank You for Your Sponsorship!
+        </h3>
+
         {result?.simulated ? (
           <p className={styles.testNote}>
             <strong>Test mode:</strong> the backend is not connected yet, so
             nothing was saved. This message only confirms the form works.
           </p>
         ) : (
-          <p>
-            Your sponsorship details and payment screenshot have been received.
-            Our team will review your payment manually and may contact you if
-            anything needs clarification.
+          <p className={styles.successMessage}>
+            Your sponsorship details have been submitted successfully. Our team
+            will review your payment screenshot and verify your contribution.
           </p>
         )}
-        <button type="button" className="btn btn-outline" onClick={handleReset}>
-          Submit another sponsorship
-        </button>
+
+        <dl className={styles.summaryList}>
+          {result?.id && (
+            <div className={styles.summaryRow}>
+              <dt>Sponsorship Reference ID</dt>
+              <dd className={styles.refCode}>{result.id}</dd>
+            </div>
+          )}
+          {result?.books > 0 && (
+            <div className={styles.summaryRow}>
+              <dt>Bhagavad Gitas Sponsored</dt>
+              <dd>
+                {result.books} {result.books === 1 ? 'Gita' : 'Gitas'}
+              </dd>
+            </div>
+          )}
+          {result?.editionLabel && (
+            <div className={styles.summaryRow}>
+              <dt>Edition Selected</dt>
+              <dd>{result.editionLabel}</dd>
+            </div>
+          )}
+          <div className={styles.summaryRow}>
+            <dt>Payment Verification Status</dt>
+            <dd>
+              <span className={styles.awaitingBadge}>
+                Awaiting Manual Verification
+              </span>
+            </dd>
+          </div>
+        </dl>
+
+        <p className={styles.importantNotice}>
+          Your sponsorship will be confirmed once our team has verified your
+          payment.
+        </p>
+
+        <div className={styles.successActions}>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={handleSponsorMore}
+          >
+            Sponsor More
+          </button>
+          <button
+            type="button"
+            className="btn btn-outline"
+            onClick={() => goToSection('home')}
+          >
+            Return to Home
+          </button>
+          <Link to="/gallery" className="btn btn-outline">
+            View Distribution Gallery
+          </Link>
+        </div>
       </div>
     );
   }

@@ -74,6 +74,9 @@ export default function PaymentSection({
           Scan &amp; Pay using any UPI App
         </h3>
         <p className={styles.subtitle}>Secure and convenient UPI payment</p>
+        <p className={styles.gatewaySoon}>
+          Online Payment Gateway (Cards &amp; NetBanking) Coming Soon
+        </p>
       </div>
 
       {displayAmount > 0 && (
