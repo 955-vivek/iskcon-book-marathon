@@ -144,15 +144,20 @@ export async function fetchVerifiedSponsors() {
       totalContribution: Number(row.total_contribution) || 0,
       photoUrl,
       message: row.message || '',
+      isPinned: Boolean(row.is_pinned),
     };
   });
 
-  // Numeric sort: highest Gita quantity first, then highest verified contribution.
-  return mapped.sort(
-    (a, b) =>
+  // Pinned sponsors appear first (preserving SQL pinned_at order),
+  // followed by highest Gita quantity, then highest verified contribution.
+  return mapped.sort((a, b) => {
+    if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
+    if (a.isPinned && b.isPinned) return 0;
+    return (
       b.booksQuantity - a.booksQuantity ||
       b.totalContribution - a.totalContribution
-  );
+    );
+  });
 }
 
 export const fetchPublicSponsors = fetchVerifiedSponsors;

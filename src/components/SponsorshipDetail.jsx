@@ -2,7 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import {
   SPONSORSHIP_STATUSES,
   getScreenshotUrl,
+  getSponsorPinStatus,
   sendVerificationEmail,
+  setSponsorMessagePublic,
+  setSponsorPinned,
   updateSponsorship,
   updateSponsorshipDetails,
 } from '../services/adminService.js';
@@ -33,7 +36,13 @@ function formatDateTime(value) {
 }
 
 // Rendered with key={item.id}, so its state resets for each submission.
-export default function SponsorshipDetail({ item, relatedCount, onClose, onSaved }) {
+export default function SponsorshipDetail({
+  item,
+  relatedCount,
+  pinnedCount = 0,
+  onClose,
+  onSaved,
+}) {
   const closeRef = useRef(null);
 
   const [status, setStatus] = useState(item.status);
@@ -61,10 +70,44 @@ export default function SponsorshipDetail({ item, relatedCount, onClose, onSaved
     booksQuantity: String(item.books_quantity ?? ''),
     contributionAmount: String(item.contribution_amount ?? ''),
     message: item.message || '',
+    messagePublic: Boolean(item.message_public),
   });
   const [editSaving, setEditSaving] = useState(false);
   const [editError, setEditError] = useState('');
   const [editSaved, setEditSaved] = useState(false);
+  const [pinSaving, setPinSaving] = useState(false);
+  const [pinError, setPinError] = useState('');
+  const [pinSuccess, setPinSuccess] = useState('');
+  const [isPinned, setIsPinned] = useState(Boolean(item.is_pinned));
+  const [msgVisSaving, setMsgVisSaving] = useState(false);
+  const [msgVisError, setMsgVisError] = useState('');
+
+  const isMessagePublic = Boolean(item.message_public);
+  const canPin = isPinned || (item.status === 'verified' && pinnedCount < 3);
+
+  // Keep pin status synced with the live database record when the modal opens.
+  useEffect(() => {
+    let cancelled = false;
+    setIsPinned(Boolean(item.is_pinned));
+    getSponsorPinStatus(item.id)
+      .then((row) => {
+        if (!cancelled && row && typeof row.is_pinned === 'boolean') {
+          setIsPinned(row.is_pinned);
+          if (row.is_pinned !== Boolean(item.is_pinned)) {
+            onSaved({
+              id: item.id,
+              is_pinned: row.is_pinned,
+              pinned_at: row.pinned_at ?? null,
+            });
+          }
+        }
+      })
+      .catch(() => { });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [item.id]);
 
   const changed =
     status !== item.status || note.trim() !== (item.admin_note || '').trim();
@@ -168,6 +211,7 @@ export default function SponsorshipDetail({ item, relatedCount, onClose, onSaved
       booksQuantity: String(item.books_quantity ?? ''),
       contributionAmount: String(item.contribution_amount ?? ''),
       message: item.message || '',
+      messagePublic: Boolean(item.message_public),
     });
     setEditError('');
     setEditSaved(false);
@@ -180,8 +224,11 @@ export default function SponsorshipDetail({ item, relatedCount, onClose, onSaved
   }
 
   function handleDraftChange(event) {
-    const { name, value } = event.target;
-    setDraft((prev) => ({ ...prev, [name]: value }));
+    const { name, value, type, checked } = event.target;
+    setDraft((prev) => ({
+      ...prev,
+      [name]: type === 'checkbox' ? checked : value,
+    }));
   }
 
   async function handleSaveDetails(event) {
@@ -234,6 +281,7 @@ export default function SponsorshipDetail({ item, relatedCount, onClose, onSaved
         booksQuantity: qty,
         contributionAmount: amount,
         message: msg,
+        messagePublic: draft.messagePublic,
       });
       onSaved(updated);
       setEditing(false);
@@ -243,6 +291,45 @@ export default function SponsorshipDetail({ item, relatedCount, onClose, onSaved
       setEditError(error.message || 'Could not update details. Please try again.');
     } finally {
       setEditSaving(false);
+    }
+  }
+
+  async function handleTogglePin() {
+    if (pinSaving) return;
+    const nextPinned = !isPinned;
+    setPinSaving(true);
+    setPinError('');
+    setPinSuccess('');
+    try {
+      const updated = await setSponsorPinned(item.id, nextPinned);
+      setIsPinned(Boolean(updated.is_pinned));
+      onSaved(updated);
+      setPinSuccess(
+        updated.is_pinned
+          ? 'Sponsor pinned to the top of the public section.'
+          : 'Sponsor unpinned from the top.'
+      );
+    } catch (error) {
+      console.error('Updating sponsor pin failed:', error);
+      setPinError(error.message || 'Could not update pin status.');
+    } finally {
+      setPinSaving(false);
+    }
+  }
+
+  async function handleToggleMessagePublic() {
+    setMsgVisSaving(true);
+    setMsgVisError('');
+    try {
+      const updated = await setSponsorMessagePublic(item.id, !isMessagePublic);
+      onSaved(updated);
+    } catch (error) {
+      console.error('Updating message visibility failed:', error);
+      setMsgVisError(
+        error.message || 'Could not update message visibility.'
+      );
+    } finally {
+      setMsgVisSaving(false);
     }
   }
 
@@ -278,25 +365,73 @@ export default function SponsorshipDetail({ item, relatedCount, onClose, onSaved
           <section>
             <div className={styles.sectionHeader}>
               <h3 className={styles.heading}>Donor details</h3>
-              {!editing ? (
+              <div className={styles.headerActions}>
                 <button
                   type="button"
-                  className={styles.editBtn}
-                  onClick={startEditing}
+                  className={`${styles.pinBtn} ${isPinned ? styles.pinBtnActive : ''}`}
+                  onClick={handleTogglePin}
+                  disabled={pinSaving || !canPin}
+                  title={
+                    isPinned
+                      ? 'Unpin from top of Sponsors section'
+                      : item.status !== 'verified'
+                        ? 'Verify this sponsorship before pinning'
+                        : pinnedCount >= 3
+                          ? 'Maximum 3 sponsors can be pinned'
+                          : 'Pin sponsor to top of Sponsors section'
+                  }
                 >
-                  Edit details
+                  {pinSaving
+                    ? 'Updating...'
+                    : isPinned
+                      ? 'Unpin Sponsor'
+                      : 'Pin Sponsor'}
                 </button>
-              ) : (
-                <button
-                  type="button"
-                  className={styles.editBtn}
-                  onClick={cancelEditing}
-                  disabled={editSaving}
-                >
-                  Cancel
-                </button>
-              )}
+                {!editing ? (
+                  <button
+                    type="button"
+                    className={styles.editBtn}
+                    onClick={startEditing}
+                  >
+                    Edit details
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className={styles.editBtn}
+                    onClick={cancelEditing}
+                    disabled={editSaving}
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
             </div>
+
+            {pinError && (
+              <p className={styles.editError} role="alert">
+                {pinError}
+              </p>
+            )}
+
+            {pinSuccess && (
+              <p className={styles.editSavedNote} role="status">
+                {pinSuccess}
+              </p>
+            )}
+
+            {!isPinned && item.status === 'verified' && pinnedCount >= 3 && (
+              <p className={styles.pinNote}>
+                3 of 3 sponsor slots are pinned. Unpin one to pin another.
+              </p>
+            )}
+
+            {isPinned && item.public_display_consent === false && (
+              <p className={styles.pinNote}>
+                Note: This donor did not opt in to public display, so their card
+                is hidden from the public Sponsors section.
+              </p>
+            )}
 
             {editSaved && !editing && (
               <p className={styles.editSavedNote} role="status">
@@ -396,6 +531,35 @@ export default function SponsorshipDetail({ item, relatedCount, onClose, onSaved
                   />
                 </label>
 
+                <div className={styles.visibilityRow}>
+                  <label className={styles.visibilityLabel}>
+                    <span>Show message publicly</span>
+                    <span
+                      className={`${styles.visBadge} ${draft.messagePublic ? styles.visPublic : styles.visPrivate
+                        }`}
+                    >
+                      {draft.messagePublic ? 'Public' : 'Private'}
+                    </span>
+                  </label>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={draft.messagePublic}
+                    aria-label="Show message publicly"
+                    className={`${styles.switch} ${draft.messagePublic ? styles.switchOn : ''
+                      }`}
+                    onClick={() =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        messagePublic: !prev.messagePublic,
+                      }))
+                    }
+                    disabled={editSaving}
+                  >
+                    <span className={styles.switchThumb} />
+                  </button>
+                </div>
+
                 {editError && (
                   <p className={styles.editError} role="alert">
                     {editError}
@@ -447,8 +611,38 @@ export default function SponsorshipDetail({ item, relatedCount, onClose, onSaved
                   <dd>{formatMoney(item.contribution_amount)}</dd>
                 </div>
                 <div>
-                  <dt>Message</dt>
+                  <div className={styles.messageHeader}>
+                    <dt>Message</dt>
+                    <div className={styles.visibilityInline}>
+                      <span className={styles.visibilityText}>
+                        Show message publicly
+                      </span>
+                      <span
+                        className={`${styles.visBadge} ${isMessagePublic ? styles.visPublic : styles.visPrivate
+                          }`}
+                      >
+                        {isMessagePublic ? 'Public' : 'Private'}
+                      </span>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={isMessagePublic}
+                        aria-label="Show message publicly"
+                        className={`${styles.switch} ${isMessagePublic ? styles.switchOn : ''
+                          }`}
+                        onClick={handleToggleMessagePublic}
+                        disabled={msgVisSaving}
+                      >
+                        <span className={styles.switchThumb} />
+                      </button>
+                    </div>
+                  </div>
                   <dd>{item.message ? item.message : <em>No message</em>}</dd>
+                  {msgVisError && (
+                    <p className={styles.visError} role="alert">
+                      {msgVisError}
+                    </p>
+                  )}
                 </div>
               </dl>
             )}
@@ -521,9 +715,8 @@ export default function SponsorshipDetail({ item, relatedCount, onClose, onSaved
                 type="button"
                 role="radio"
                 aria-checked={status === value}
-                className={`${styles.statusButton} ${styles[value]} ${
-                  status === value ? styles.selected : ''
-                }`}
+                className={`${styles.statusButton} ${styles[value]} ${status === value ? styles.selected : ''
+                  }`}
                 onClick={() => {
                   setStatus(value);
                   setSaved(false);
@@ -559,9 +752,8 @@ export default function SponsorshipDetail({ item, relatedCount, onClose, onSaved
             <div className={styles.emailRow}>
               <span className={styles.emailLabel}>Confirmation Email:</span>
               <span
-                className={`${styles.emailPill} ${
-                  styles[`email_${emailInfo.status}`]
-                }`}
+                className={`${styles.emailPill} ${styles[`email_${emailInfo.status}`]
+                  }`}
               >
                 {emailInfo.status === 'sent'
                   ? 'Sent'

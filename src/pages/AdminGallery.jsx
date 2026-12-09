@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { fetchAllGallery } from '../services/adminService.js';
+import { useOutletContext } from 'react-router-dom';
+import { fetchAllGallery, markGallerySeen } from '../services/adminService.js';
 import Loader from '../components/Loader.jsx';
 import GalleryUploadForm from '../components/GalleryUploadForm.jsx';
 import AdminGalleryItem from '../components/AdminGalleryItem.jsx';
@@ -12,6 +13,7 @@ const FILTERS = [
 ];
 
 export default function AdminGallery() {
+  const { refreshUnreadGalleryCount } = useOutletContext() || {};
   const [items, setItems] = useState([]);
   const [status, setStatus] = useState('loading'); // loading | ready | error
   const [filter, setFilter] = useState('all');
@@ -20,12 +22,20 @@ export default function AdminGallery() {
   useEffect(() => {
     let cancelled = false;
     setStatus('loading');
+    const fetchStartedAt = new Date().toISOString();
 
     fetchAllGallery()
       .then((rows) => {
         if (cancelled) return;
         setItems(rows);
         setStatus('ready');
+
+        const seenAt = rows[0]?.created_at || fetchStartedAt;
+        markGallerySeen(seenAt)
+          .then(() => {
+            if (!cancelled) refreshUnreadGalleryCount?.();
+          })
+          .catch(() => {});
       })
       .catch((error) => {
         console.error('Loading gallery failed:', error);
@@ -35,7 +45,7 @@ export default function AdminGallery() {
     return () => {
       cancelled = true;
     };
-  }, [reloadKey]);
+  }, [reloadKey, refreshUnreadGalleryCount]);
 
   const counts = useMemo(() => {
     const published = items.filter((item) => item.published).length;
@@ -51,6 +61,12 @@ export default function AdminGallery() {
   function handleUploaded(rowOrRows) {
     const added = Array.isArray(rowOrRows) ? rowOrRows : [rowOrRows];
     setItems((current) => [...added, ...current]);
+    const latestCreatedAt = added[0]?.created_at;
+    if (latestCreatedAt) {
+      markGallerySeen(latestCreatedAt)
+        .then(() => refreshUnreadGalleryCount?.())
+        .catch(() => {});
+    }
   }
 
   function handleChanged(updated) {

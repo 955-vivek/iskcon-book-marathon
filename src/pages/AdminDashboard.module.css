@@ -103,6 +103,15 @@
   box-shadow: var(--shadow-lift);
 }
 
+.statLink {
+  text-decoration: none;
+  color: inherit;
+}
+
+.statLink:hover {
+  text-decoration: none;
+}
+
 .statTop {
   display: flex;
   align-items: flex-start;
@@ -353,6 +362,61 @@
   flex-shrink: 0;
 }
 
+/* ---------- Pinned sponsors ---------- */
+
+.pinnedGrid {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: 1fr;
+}
+
+.pinnedCard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.95rem 1rem;
+  background: var(--cream);
+  border: 1px solid rgba(201, 162, 74, 0.4);
+  border-radius: var(--radius-sm);
+  color: inherit;
+  text-decoration: none;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.pinnedCard:hover {
+  background: #f8efe0;
+  border-color: var(--gold);
+  transform: translateY(-2px);
+  text-decoration: none;
+}
+
+.pinnedTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.2rem;
+}
+
+.pinTag {
+  padding: 0.18rem 0.6rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--maroon);
+  background: var(--gold-soft);
+  border-radius: 999px;
+}
+
+.pinnedFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.45rem;
+}
+
 /* ---------- Recent activity ---------- */
 
 .viewAllLink {
@@ -380,6 +444,16 @@
   background: var(--cream);
   border: 1px solid rgba(90, 31, 26, 0.1);
   border-radius: var(--radius-sm);
+  color: inherit;
+  text-decoration: none;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.recentRow:hover {
+  background: #f8efe0;
+  border-color: rgba(90, 31, 26, 0.25);
+  transform: translateX(2px);
+  text-decoration: none;
 }
 
 .recentPrimary {
@@ -481,6 +555,10 @@
 }
 
 @media (min-width: 720px) {
+  .pinnedGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
   .recentRow {
     flex-direction: row;
     align-items: center;

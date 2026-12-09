@@ -78,20 +78,17 @@ export default function SponsorCard({ sponsor, className = '' }) {
         {booksQuantity} {booksQuantity === 1 ? 'Bhagavad Gita' : 'Bhagavad Gitas'}
       </p>
 
-      <div className={styles.cardDivider} aria-hidden="true">
-        <span className={styles.cardDividerLine} />
-        <span className={styles.cardDividerLotus}>
-          <SmallLotusIcon />
-        </span>
-        <span className={styles.cardDividerLine} />
-      </div>
-
-      {message ? (
-        <p className={styles.message}>{message}</p>
-      ) : (
-        <p className={styles.messagePlaceholder}>
-          Supporting Bhagavad Gita distribution
-        </p>
+      {message && (
+        <>
+          <div className={styles.cardDivider} aria-hidden="true">
+            <span className={styles.cardDividerLine} />
+            <span className={styles.cardDividerLotus}>
+              <SmallLotusIcon />
+            </span>
+            <span className={styles.cardDividerLine} />
+          </div>
+          <p className={styles.message}>{message}</p>
+        </>
       )}
     </article>
   );

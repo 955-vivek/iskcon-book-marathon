@@ -177,6 +177,7 @@
 .link {
   display: flex;
   align-items: center;
+  gap: 0.45rem;
   min-height: 44px;
   padding: 0.55rem 0.95rem;
   font-size: 0.94rem;
@@ -185,6 +186,22 @@
   border-radius: 999px;
   white-space: nowrap;
   transition: background 0.18s ease, color 0.18s ease;
+}
+
+.unreadBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
+  color: #fff;
+  background: #dc2626;
+  border-radius: 999px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
 }
 
 .link:hover {

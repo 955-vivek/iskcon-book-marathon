@@ -53,12 +53,12 @@
 .gatewaySoon {
   display: inline-block;
   margin: 0.55rem 0 0;
-  padding: 0.24rem 0.75rem;
+  padding: 0.28rem 0.85rem;
   font-size: 0.76rem;
   font-weight: 600;
-  color: #b86b1d;
-  background: #fff4e2;
-  border: 1px dashed rgba(201, 166, 107, 0.8);
+  color: #a61b1b;
+  background: #fdecea;
+  border: 1px dashed rgba(198, 40, 40, 0.55);
   border-radius: 999px;
 }
 

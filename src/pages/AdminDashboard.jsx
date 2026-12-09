@@ -5,10 +5,25 @@ import Loader from '../components/Loader.jsx';
 import styles from './AdminDashboard.module.css';
 
 const STAT_CARDS = [
-  { key: 'total', label: 'Total Submissions', tone: 'total' },
-  { key: 'pending', label: 'Pending Review', tone: 'pending' },
-  { key: 'verified', label: 'Verified', tone: 'verified' },
-  { key: 'rejected', label: 'Rejected', tone: 'rejected' },
+  { key: 'total', label: 'Total Submissions', tone: 'total', to: '/admin/sponsorships' },
+  {
+    key: 'pending',
+    label: 'Pending Review',
+    tone: 'pending',
+    to: '/admin/sponsorships?status=pending',
+  },
+  {
+    key: 'verified',
+    label: 'Verified',
+    tone: 'verified',
+    to: '/admin/sponsorships?status=verified',
+  },
+  {
+    key: 'rejected',
+    label: 'Rejected',
+    tone: 'rejected',
+    to: '/admin/sponsorships?status=rejected',
+  },
 ];
 
 const STATUS_LABELS = {
@@ -118,6 +133,7 @@ export default function AdminDashboard() {
 
   const counts = overview?.counts;
   const recent = overview?.recent || [];
+  const pinned = overview?.pinned || [];
   const totalCount = counts?.total || 0;
 
   const statusBreakdown = counts
@@ -200,9 +216,10 @@ export default function AdminDashboard() {
         <>
           <section aria-label="Sponsorship statistics" className={styles.grid}>
             {STAT_CARDS.map((card) => (
-              <article
+              <Link
                 key={card.key}
-                className={`card ${styles.stat} ${styles[card.tone]}`}
+                to={card.to}
+                className={`card ${styles.stat} ${styles[card.tone]} ${styles.statLink}`}
               >
                 <div className={styles.statTop}>
                   <span className={styles.label}>{card.label}</span>
@@ -211,7 +228,7 @@ export default function AdminDashboard() {
                   </span>
                 </div>
                 <span className={styles.number}>{counts[card.key]}</span>
-              </article>
+              </Link>
             ))}
           </section>
 
@@ -340,6 +357,69 @@ export default function AdminDashboard() {
 
           <section
             className={`card ${styles.panel}`}
+            aria-labelledby="pinned-sponsors-heading"
+          >
+            <div className={styles.panelHeader}>
+              <div>
+                <h2 id="pinned-sponsors-heading" className={styles.panelTitle}>
+                  Pinned Sponsors ({pinned.length}/3)
+                </h2>
+                <p className={styles.panelSubtitle}>
+                  Featured first on the public Sponsors section. Click any card
+                  to review or unpin.
+                </p>
+              </div>
+
+              <Link to="/admin/sponsorships" className={styles.viewAllLink}>
+                Manage Pins &rarr;
+              </Link>
+            </div>
+
+            {pinned.length === 0 ? (
+              <p className={styles.emptyState}>
+                No sponsors are pinned yet. Open any verified sponsorship in{' '}
+                <Link to="/admin/sponsorships">Sponsorships</Link> and click{' '}
+                <strong>Pin Sponsor</strong> to feature up to 3 cards on top.
+              </p>
+            ) : (
+              <div className={styles.pinnedGrid}>
+                {pinned.map((row) => (
+                  <Link
+                    key={row.id}
+                    to={`/admin/sponsorships?review=${row.id}`}
+                    className={styles.pinnedCard}
+                  >
+                    <div className={styles.pinnedTop}>
+                      <span className={styles.pinTag}>Pinned</span>
+                      <span
+                        className={`${styles.statusBadge} ${styles[`status_${row.status}`] || ''}`}
+                      >
+                        {STATUS_LABELS[row.status] || row.status}
+                      </span>
+                    </div>
+                    <strong className={styles.sponsorName}>
+                      {row.full_name}
+                    </strong>
+                    <span className={styles.sponsorMeta}>
+                      {row.city || '—'}
+                    </span>
+                    <div className={styles.pinnedFoot}>
+                      <span className={styles.qtyChip}>
+                        {row.books_quantity}{' '}
+                        {row.books_quantity === 1 ? 'Gita' : 'Gitas'}
+                      </span>
+                      <span className={styles.amountText}>
+                        {formatAmount(row.contribution_amount)}
+                      </span>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section
+            className={`card ${styles.panel}`}
             aria-labelledby="recent-activity-heading"
           >
             <div className={styles.panelHeader}>
@@ -348,7 +428,7 @@ export default function AdminDashboard() {
                   Recent Sponsorship Activity
                 </h2>
                 <p className={styles.panelSubtitle}>
-                  Latest 5 submissions (payment details remain in Sponsorships)
+                  Latest 5 submissions. Click any card to open verification.
                 </p>
               </div>
 
@@ -365,7 +445,11 @@ export default function AdminDashboard() {
             ) : (
               <div className={styles.recentList}>
                 {recent.map((row) => (
-                  <div key={row.id} className={styles.recentRow}>
+                  <Link
+                    key={row.id}
+                    to={`/admin/sponsorships?review=${row.id}`}
+                    className={styles.recentRow}
+                  >
                     <div className={styles.recentPrimary}>
                       <strong className={styles.sponsorName}>
                         {row.full_name}
@@ -390,7 +474,7 @@ export default function AdminDashboard() {
                         {STATUS_LABELS[row.status] || row.status}
                       </span>
                     </div>
-                  </div>
+                  </Link>
                 ))}
               </div>
             )}

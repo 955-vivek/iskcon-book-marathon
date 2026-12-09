@@ -1,7 +1,8 @@
-import { useState } from 'react';
-import { Link, Navigate, NavLink, Outlet } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { siteConfig } from '../config/siteConfig.js';
 import { useAdminAuth } from '../hooks/useAdminAuth.jsx';
+import { getUnreadGalleryCount } from '../services/adminService.js';
 import Loader from '../components/Loader.jsx';
 import styles from './AdminLayout.module.css';
 
@@ -14,6 +15,32 @@ const ADMIN_LINKS = [
 export default function AdminLayout() {
   const { status, user, signOut } = useAdminAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [unreadGalleryCount, setUnreadGalleryCount] = useState(0);
+  const location = useLocation();
+
+  const refreshUnreadGalleryCount = useCallback(async () => {
+    if (status !== 'admin') return;
+    try {
+      const count = await getUnreadGalleryCount();
+      setUnreadGalleryCount(count);
+    } catch {
+      // Ignore transient errors so navbar remains responsive.
+    }
+  }, [status]);
+
+  useEffect(() => {
+    if (status !== 'admin') return undefined;
+    refreshUnreadGalleryCount();
+
+    const handleFocus = () => refreshUnreadGalleryCount();
+    window.addEventListener('focus', handleFocus);
+    const timer = window.setInterval(refreshUnreadGalleryCount, 30000);
+
+    return () => {
+      window.removeEventListener('focus', handleFocus);
+      window.clearInterval(timer);
+    };
+  }, [status, location.pathname, refreshUnreadGalleryCount]);
 
   if (status === 'loading') {
     return (
@@ -89,7 +116,17 @@ export default function AdminLayout() {
                     `${styles.link} ${isActive ? styles.active : ''}`
                   }
                 >
-                  {link.label}
+                  <span>{link.label}</span>
+                  {link.to === '/admin/gallery' && unreadGalleryCount > 0 && (
+                    <span
+                      className={styles.unreadBadge}
+                      aria-label={`${unreadGalleryCount} unread gallery ${
+                        unreadGalleryCount === 1 ? 'upload' : 'uploads'
+                      }`}
+                    >
+                      {unreadGalleryCount > 99 ? '99+' : unreadGalleryCount}
+                    </span>
+                  )}
                 </NavLink>
               ))}
             </nav>
@@ -107,7 +144,7 @@ export default function AdminLayout() {
       </header>
 
       <main className={`container ${styles.main}`}>
-        <Outlet />
+        <Outlet context={{ refreshUnreadGalleryCount }} />
       </main>
     </div>
   );

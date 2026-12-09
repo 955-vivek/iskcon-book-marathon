@@ -62,10 +62,10 @@ export async function getDashboardCounts() {
   return { total, pending, verified, rejected };
 }
 
-// Fetches live counts and the latest 5 non-sensitive sponsorship records for the dashboard.
+// Fetches live counts, pinned sponsors, and the latest 5 non-sensitive sponsorship records for the dashboard.
 export async function getDashboardOverview() {
   requireSupabase();
-  const [counts, recentResult] = await Promise.all([
+  const [counts, recentResult, pinnedResult] = await Promise.all([
     getDashboardCounts(),
     supabase
       .from('sponsorships')
@@ -74,13 +74,25 @@ export async function getDashboardOverview() {
       )
       .order('created_at', { ascending: false })
       .limit(5),
+    supabase
+      .from('sponsorships')
+      .select(
+        'id, full_name, city, books_quantity, contribution_amount, status, public_display_consent, pinned_at'
+      )
+      .eq('is_pinned', true)
+      .order('pinned_at', { ascending: true })
+      .limit(3),
   ]);
 
   if (recentResult.error) throw recentResult.error;
 
+  // Gracefully ignore missing is_pinned column if 08_pinned_sponsors.sql isn't run yet
+  const pinned = pinnedResult.error ? [] : pinnedResult.data ?? [];
+
   return {
     counts,
     recent: recentResult.data ?? [],
+    pinned,
     fetchedAt: new Date().toISOString(),
   };
 }
@@ -98,17 +110,19 @@ export async function fetchSponsorships() {
   const { data, error } = await supabase
     .from('sponsorships')
     .select(
-      'id, full_name, email, phone, city, books_quantity, contribution_amount, message, payment_screenshot_path, status, admin_note, email_status, email_sent_at, email_error, created_at'
+      'id, full_name, email, phone, city, books_quantity, contribution_amount, message, message_public, payment_screenshot_path, public_display_consent, status, admin_note, email_status, email_sent_at, email_error, is_pinned, pinned_at, created_at'
     )
     .order('created_at', { ascending: false })
     .limit(500);
 
   if (error) {
-    // Fallback if 06_verification_emails.sql hasn't been executed in Supabase yet
+    // Fallback if optional migration SQL files (06/08/09) haven't been executed yet
     if (
       error.code === '42703' ||
       error.code === 'PGRST204' ||
-      String(error.message || '').includes('email_status')
+      String(error.message || '').includes('email_status') ||
+      String(error.message || '').includes('is_pinned') ||
+      String(error.message || '').includes('message_public')
     ) {
       const fallback = await supabase
         .from('sponsorships')
@@ -170,7 +184,16 @@ export async function updateSponsorship(id, { status, adminNote }) {
 // Updates donor-submitted details on a sponsorship record (admin only).
 export async function updateSponsorshipDetails(
   id,
-  { fullName, email, phone, city, booksQuantity, contributionAmount, message }
+  {
+    fullName,
+    email,
+    phone,
+    city,
+    booksQuantity,
+    contributionAmount,
+    message,
+    messagePublic,
+  }
 ) {
   requireSupabase();
 
@@ -182,6 +205,7 @@ export async function updateSponsorshipDetails(
     books_quantity: Number(booksQuantity),
     contribution_amount: Number(contributionAmount),
     message: (message || '').trim() || null,
+    message_public: Boolean(messagePublic),
   };
 
   const { data, error } = await supabase
@@ -189,13 +213,18 @@ export async function updateSponsorshipDetails(
     .update(payload)
     .eq('id', id)
     .select(
-      'id, full_name, email, phone, city, books_quantity, contribution_amount, message'
+      'id, full_name, email, phone, city, books_quantity, contribution_amount, message, message_public'
     );
 
   if (error) {
+    if (error.code === '42703' || error.code === 'PGRST204') {
+      throw new Error(
+        'Message visibility is not enabled in the database yet. Please run supabase/09_message_visibility.sql in Supabase SQL Editor.'
+      );
+    }
     if (error.code === '42501') {
       throw new Error(
-        'Permission denied by database. Please run supabase/07_admin_edit_sponsorships.sql in Supabase SQL Editor.'
+        'Permission denied by database. Please run supabase/07_admin_edit_sponsorships.sql and supabase/09_message_visibility.sql in Supabase SQL Editor.'
       );
     }
     throw error;
@@ -203,6 +232,115 @@ export async function updateSponsorshipDetails(
 
   if (!data || data.length === 0) {
     throw new Error('The details were not saved. Please sign in again and retry.');
+  }
+  return data[0];
+}
+
+// Toggles whether a sponsor's message is shown publicly (admin only).
+export async function setSponsorMessagePublic(id, isPublic) {
+  requireSupabase();
+
+  const { data, error } = await supabase
+    .from('sponsorships')
+    .update({ message_public: Boolean(isPublic) })
+    .eq('id', id)
+    .select('id, message_public');
+
+  if (error) {
+    if (
+      error.code === '42703' ||
+      error.code === 'PGRST204' ||
+      error.code === '42501' ||
+      String(error.message || '').includes('message_public')
+    ) {
+      throw new Error(
+        'Message visibility is not enabled in the database yet. Please run supabase/09_message_visibility.sql in Supabase SQL Editor.'
+      );
+    }
+    throw error;
+  }
+
+  if (!data || data.length === 0) {
+    throw new Error('Could not update message visibility. Please sign in again and retry.');
+  }
+  return data[0];
+}
+
+// Fetches the live pin status for a single sponsorship directly from Supabase.
+export async function getSponsorPinStatus(id) {
+  requireSupabase();
+  const { data, error } = await supabase
+    .from('sponsorships')
+    .select('id, is_pinned, pinned_at')
+    .eq('id', id)
+    .maybeSingle();
+
+  if (error) {
+    if (
+      error.code === '42703' ||
+      error.code === 'PGRST204' ||
+      String(error.message || '').includes('is_pinned')
+    ) {
+      return null;
+    }
+    throw error;
+  }
+  return data;
+}
+
+// Pins or unpins a verified sponsor card (maximum 3 pinned sponsors at a time).
+export async function setSponsorPinned(id, pinned) {
+  requireSupabase();
+
+  if (pinned) {
+    const { data: pinnedRows, error: countError } = await supabase
+      .from('sponsorships')
+      .select('id')
+      .eq('is_pinned', true)
+      .neq('id', id)
+      .limit(3);
+
+    if (countError) {
+      if (
+        countError.code === '42703' ||
+        countError.code === 'PGRST204' ||
+        String(countError.message || '').includes('is_pinned')
+      ) {
+        throw new Error(
+          'Pinning is not enabled in the database yet. Please run supabase/08_pinned_sponsors.sql in Supabase SQL Editor.'
+        );
+      }
+      throw new Error(
+        countError.message || 'Could not check pinned sponsors in database.'
+      );
+    }
+
+    if ((pinnedRows?.length ?? 0) >= 3) {
+      throw new Error('Maximum 3 sponsors can be pinned. Unpin one first.');
+    }
+  }
+
+  const nextPinned = Boolean(pinned);
+  const { data, error } = await supabase
+    .from('sponsorships')
+    .update({
+      is_pinned: nextPinned,
+      pinned_at: nextPinned ? new Date().toISOString() : null,
+    })
+    .eq('id', id)
+    .select('id, is_pinned, pinned_at');
+
+  if (error) {
+    if (error.code === '42703' || error.code === 'PGRST204' || error.code === '42501') {
+      throw new Error(
+        'Pinning is not enabled in the database yet. Please run supabase/08_pinned_sponsors.sql in Supabase SQL Editor.'
+      );
+    }
+    throw error;
+  }
+
+  if (!data || data.length === 0) {
+    throw new Error('Could not update pin state. Please sign in again and retry.');
   }
   return data[0];
 }
@@ -383,5 +521,28 @@ export async function deleteGalleryPhoto(id, imagePath) {
   if (removeError) {
     // The photo is already gone from the website. Only the file is left.
     console.warn('Photo row deleted, but the image file could not be removed:', removeError);
+  }
+}
+
+// Returns how many gallery photos were uploaded after the current admin last viewed Gallery.
+export async function getUnreadGalleryCount() {
+  requireSupabase();
+  const { data, error } = await supabase.rpc('get_unread_gallery_count');
+  if (error) {
+    // Graceful fallback if 10_gallery_notifications.sql hasn't been run yet
+    return 0;
+  }
+  return Number(data) || 0;
+}
+
+// Marks gallery photos up to seenAt as read for the current admin only.
+export async function markGallerySeen(seenAt) {
+  requireSupabase();
+  const { error } = await supabase.rpc('mark_gallery_seen', {
+    seen_at: seenAt || new Date().toISOString(),
+  });
+  if (error) {
+    // Graceful fallback if 10_gallery_notifications.sql hasn't been run yet
+    return;
   }
 }

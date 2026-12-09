@@ -465,15 +465,16 @@ export default function SponsorshipForm({
 
       <Field
         id="field-message"
-        label="Message"
+        label="A Message for Readers"
         optional
-        hint={`${values.message.length}/${maxMessageLength} characters`}
+        hint={`This message may be displayed publicly on your sponsor card and shared with readers receiving Bhagavad Gitas. (${values.message.length}/${maxMessageLength} characters)`}
         error={errors.message}
       >
         <textarea
           id="field-message"
           name="message"
           rows="3"
+          placeholder="Write a dedication, blessing, or a few encouraging words for the readers..."
           className={`${styles.input} ${styles.textarea}`}
           value={values.message}
           onChange={handleChange}

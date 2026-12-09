@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { fetchSponsorships } from '../services/adminService.js';
 import Loader from '../components/Loader.jsx';
 import SponsorshipDetail from '../components/SponsorshipDetail.jsx';
@@ -33,12 +34,30 @@ function formatDate(value) {
 }
 
 export default function AdminSponsorships() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialStatus = searchParams.get('status');
+  const validInitialStatus = FILTERS.some((f) => f.key === initialStatus)
+    ? initialStatus
+    : 'all';
+  const reviewParam = searchParams.get('review');
+
   const [rows, setRows] = useState([]);
   const [status, setStatus] = useState('loading'); // loading | ready | error
-  const [filter, setFilter] = useState('all');
+  const [filter, setFilter] = useState(validInitialStatus);
   const [search, setSearch] = useState('');
-  const [selectedId, setSelectedId] = useState(null);
+  const [selectedId, setSelectedId] = useState(reviewParam || null);
   const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    const nextStatus = searchParams.get('status');
+    if (nextStatus && FILTERS.some((f) => f.key === nextStatus)) {
+      setFilter(nextStatus);
+    }
+    const nextReview = searchParams.get('review');
+    if (nextReview) {
+      setSelectedId(nextReview);
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     let cancelled = false;
@@ -82,6 +101,11 @@ export default function AdminSponsorships() {
 
   const selected = rows.find((row) => row.id === selectedId) || null;
 
+  const pinnedCount = useMemo(
+    () => rows.filter((row) => row.is_pinned).length,
+    [rows]
+  );
+
   const relatedCount = selected
     ? rows.filter((row) => row.id !== selected.id && row.phone === selected.phone).length
     : 0;
@@ -92,31 +116,43 @@ export default function AdminSponsorships() {
       current.map((row) =>
         row.id === updated.id
           ? {
-              ...row,
-              full_name: updated.full_name ?? row.full_name,
-              email: updated.email ?? row.email,
-              phone: updated.phone ?? row.phone,
-              city: updated.city ?? row.city,
-              books_quantity: updated.books_quantity ?? row.books_quantity,
-              contribution_amount:
-                updated.contribution_amount ?? row.contribution_amount,
-              message:
-                updated.message !== undefined ? updated.message : row.message,
-              status: updated.status ?? row.status,
-              admin_note:
-                updated.admin_note !== undefined
-                  ? updated.admin_note
-                  : row.admin_note,
-              email_status: updated.email_status ?? row.email_status,
-              email_sent_at:
-                updated.email_sent_at !== undefined
-                  ? updated.email_sent_at
-                  : row.email_sent_at,
-              email_error:
-                updated.email_error !== undefined
-                  ? updated.email_error
-                  : row.email_error,
-            }
+            ...row,
+            full_name: updated.full_name ?? row.full_name,
+            email: updated.email ?? row.email,
+            phone: updated.phone ?? row.phone,
+            city: updated.city ?? row.city,
+            books_quantity: updated.books_quantity ?? row.books_quantity,
+            contribution_amount:
+              updated.contribution_amount ?? row.contribution_amount,
+            message:
+              updated.message !== undefined ? updated.message : row.message,
+            message_public:
+              updated.message_public !== undefined
+                ? updated.message_public
+                : row.message_public,
+            status: updated.status ?? row.status,
+            admin_note:
+              updated.admin_note !== undefined
+                ? updated.admin_note
+                : row.admin_note,
+            email_status: updated.email_status ?? row.email_status,
+            email_sent_at:
+              updated.email_sent_at !== undefined
+                ? updated.email_sent_at
+                : row.email_sent_at,
+            email_error:
+              updated.email_error !== undefined
+                ? updated.email_error
+                : row.email_error,
+            is_pinned:
+              updated.is_pinned !== undefined
+                ? updated.is_pinned
+                : row.is_pinned,
+            pinned_at:
+              updated.pinned_at !== undefined
+                ? updated.pinned_at
+                : row.pinned_at,
+          }
           : row
       )
     );
@@ -205,13 +241,15 @@ export default function AdminSponsorships() {
                       <span>{formatMoney(row.contribution_amount)}</span>
                     </span>
                     <span className={styles.badges}>
+                      {row.is_pinned && (
+                        <span className={styles.pinBadge}>Pinned</span>
+                      )}
                       <span className={`${styles.badge} ${styles[row.status]}`}>
                         {row.status}
                       </span>
                       <span
-                        className={`${styles.emailBadge} ${
-                          styles[`email_${row.email_status || 'not_sent'}`]
-                        }`}
+                        className={`${styles.emailBadge} ${styles[`email_${row.email_status || 'not_sent'}`]
+                          }`}
                       >
                         {EMAIL_STATUS_LABELS[row.email_status || 'not_sent']}
                       </span>
@@ -229,7 +267,15 @@ export default function AdminSponsorships() {
           key={selected.id}
           item={selected}
           relatedCount={relatedCount}
-          onClose={() => setSelectedId(null)}
+          pinnedCount={pinnedCount}
+          onClose={() => {
+            setSelectedId(null);
+            if (searchParams.has('review')) {
+              const next = new URLSearchParams(searchParams);
+              next.delete('review');
+              setSearchParams(next, { replace: true });
+            }
+          }}
           onSaved={handleSaved}
         />
       )}
