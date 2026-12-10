@@ -63,6 +63,26 @@ function OpenBookIcon() {
   );
 }
 
+function TargetIcon() {
+  return (
+    <svg
+      width="30"
+      height="30"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="12" r="5" />
+      <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
 function TempleSilhouette({ className }) {
   return (
     <svg
@@ -155,6 +175,18 @@ export default function SponsorsSection() {
                 {totalGitasSponsored.toLocaleString('en-IN')}
               </strong>
               <span className={styles.statLabel}>Gitas Sponsored</span>
+            </div>
+          </div>
+
+          <span className={styles.statDivider} aria-hidden="true" />
+
+          <div className={styles.statItem}>
+            <span className={styles.statIcon}>
+              <TargetIcon />
+            </span>
+            <div>
+              <strong className={styles.statNumber}>1,000</strong>
+              <span className={styles.statLabel}>Target Gitas</span>
             </div>
           </div>
         </div>

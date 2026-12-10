@@ -227,8 +227,8 @@
 @media (min-width: 640px) {
   .statsPill {
     flex-direction: row;
-    gap: 1.75rem;
-    padding: 0.85rem 2.25rem;
+    gap: 1.35rem;
+    padding: 0.85rem 1.85rem;
     border-radius: 999px;
   }
 
@@ -252,6 +252,11 @@
 /* ---------- Desktop (3 cards in 1 horizontal row) ---------- */
 
 @media (min-width: 960px) {
+  .statsPill {
+    gap: 1.85rem;
+    padding: 0.85rem 2.25rem;
+  }
+
   .grid {
     grid-template-columns: repeat(3, 1fr);
     gap: 1.5rem;
