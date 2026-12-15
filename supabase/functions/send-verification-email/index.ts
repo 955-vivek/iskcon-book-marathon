@@ -121,8 +121,13 @@ Deno.serve(async (req) => {
   const supabaseUrl = Deno.env.get('SUPABASE_URL');
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-  const gmailUser = Deno.env.get('GMAIL_USER');
-  const gmailAppPassword = Deno.env.get('GMAIL_APP_PASSWORD');
+  const brevoHost = String(Deno.env.get('BREVO_SMTP_HOST') || '').trim();
+  const brevoPortRaw = String(Deno.env.get('BREVO_SMTP_PORT') || '').trim();
+  const brevoPort = Number(brevoPortRaw);
+  const brevoLogin = String(Deno.env.get('BREVO_SMTP_LOGIN') || '').trim();
+  const brevoKey = String(Deno.env.get('BREVO_SMTP_KEY') || '').trim();
+  const brevoFromEmail = String(Deno.env.get('BREVO_FROM_EMAIL') || '').trim();
+  const gmailUser = String(Deno.env.get('GMAIL_USER') || '').trim();
 
   if (!supabaseUrl || !anonKey || !serviceRoleKey) {
     return jsonResponse({ error: 'Server Supabase configuration missing.' }, 500);
@@ -201,10 +206,28 @@ Deno.serve(async (req) => {
 
   if (!EMAIL_PATTERN.test(String(record.email || '').trim())) {
     const invalidMsg = 'Invalid recipient email address.';
-    await adminClient
+    const { error: invalidUpdateError } = await adminClient
       .from('sponsorships')
       .update({ email_status: 'failed', email_error: invalidMsg })
       .eq('id', record.id);
+
+    if (invalidUpdateError) {
+      console.error('Failed to persist invalid email status:', {
+        sponsorshipId: record.id,
+        code: invalidUpdateError.code || null,
+        message: invalidUpdateError.message || 'Unknown database error',
+      });
+
+      return jsonResponse(
+        {
+          ok: false,
+          email_status: record.email_status,
+          email_sent_at: null,
+          email_error: `${invalidMsg} Additionally, failed to save email status to the database.`,
+        },
+        500
+      );
+    }
 
     return jsonResponse({
       ok: false,
@@ -214,13 +237,38 @@ Deno.serve(async (req) => {
     });
   }
 
-  if (!gmailUser || !gmailAppPassword) {
+  if (
+    !brevoHost ||
+    !Number.isInteger(brevoPort) ||
+    brevoPort <= 0 ||
+    !brevoLogin ||
+    !brevoKey ||
+    !EMAIL_PATTERN.test(brevoFromEmail)
+  ) {
     const configMsg =
-      'GMAIL_USER or GMAIL_APP_PASSWORD secret is not configured in Supabase.';
-    await adminClient
+      'Brevo SMTP secrets (BREVO_SMTP_HOST, BREVO_SMTP_PORT, BREVO_SMTP_LOGIN, BREVO_SMTP_KEY, BREVO_FROM_EMAIL) are not properly configured in Supabase.';
+    const { error: configUpdateError } = await adminClient
       .from('sponsorships')
       .update({ email_status: 'failed', email_error: configMsg })
       .eq('id', record.id);
+
+    if (configUpdateError) {
+      console.error('Failed to persist SMTP config error status:', {
+        sponsorshipId: record.id,
+        code: configUpdateError.code || null,
+        message: configUpdateError.message || 'Unknown database error',
+      });
+
+      return jsonResponse(
+        {
+          ok: false,
+          email_status: record.email_status,
+          email_sent_at: null,
+          email_error: `${configMsg} Additionally, failed to save email status to the database.`,
+        },
+        500
+      );
+    }
 
     return jsonResponse({
       ok: false,
@@ -230,7 +278,7 @@ Deno.serve(async (req) => {
     });
   }
 
-  // 4. Send email via Nodemailer + Gmail SMTP
+  // 4. Send email via Nodemailer + Brevo SMTP
   const edition = detectEdition(
     record.books_quantity,
     record.contribution_amount
@@ -238,18 +286,22 @@ Deno.serve(async (req) => {
 
   try {
     const transporter = nodemailer.createTransport({
-      host: 'smtp.gmail.com',
-      port: 465,
-      secure: true,
+      host: brevoHost,
+      port: brevoPort,
+      secure: brevoPort === 465,
+      requireTLS: true,
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 15000,
       auth: {
-        user: gmailUser,
-        pass: gmailAppPassword,
+        user: brevoLogin,
+        pass: brevoKey,
       },
     });
 
     await transporter.sendMail({
-      from: `"ISKCON Book Distribution Marathon" <${gmailUser}>`,
-      replyTo: gmailUser,
+      from: `"ISKCON Book Distribution Marathon" <${brevoFromEmail}>`,
+      ...(gmailUser ? { replyTo: gmailUser } : {}),
       to: record.email.trim(),
       subject: 'Bhagavad Gita Sponsorship Confirmation - ISKCON Book Distribution Marathon',
       text: `Hare Krishna ${record.full_name},\n\nThank you for your generous offering. Your sponsorship of ${record.books_quantity} ${edition} Bhagavad Gita(s) (Contribution: Rs. ${record.contribution_amount}) has been verified.\n\nWith gratitude,\nHare Krishna\nISKCON Book Distribution Marathon Team`,
@@ -260,31 +312,20 @@ Deno.serve(async (req) => {
         contributionAmount: record.contribution_amount,
       }),
     });
-
-    const sentAt = new Date().toISOString();
-    await adminClient
-      .from('sponsorships')
-      .update({
-        email_status: 'sent',
-        email_sent_at: sentAt,
-        email_error: null,
-      })
-      .eq('id', record.id);
-
-    return jsonResponse({
-      ok: true,
-      alreadySent: false,
-      email_status: 'sent',
-      email_sent_at: sentAt,
-      email_error: null,
-    });
   } catch (err) {
-    const errMsg = String(err?.message || 'Failed to send email via Gmail SMTP.').slice(
-      0,
-      500
-    );
+    const rawMsg = String(err?.message || 'Failed to send email via Brevo SMTP.');
+    const errCode = String(err?.code || '');
+    const isAmbiguousDelivery =
+      ['ETIMEDOUT', 'ESOCKET', 'ECONNRESET', 'EPIPE'].includes(errCode) ||
+      /timeout|timed out|socket|connection closed/i.test(rawMsg);
 
-    await adminClient
+    const errMsg = (
+      isAmbiguousDelivery
+        ? `Brevo SMTP timed out or closed ambiguously; delivery is uncertain (${rawMsg}). Check Brevo logs before resending.`
+        : rawMsg
+    ).slice(0, 500);
+
+    const { error: failedUpdateError } = await adminClient
       .from('sponsorships')
       .update({
         email_status: 'failed',
@@ -292,11 +333,70 @@ Deno.serve(async (req) => {
       })
       .eq('id', record.id);
 
+    if (failedUpdateError) {
+      console.error('Failed to persist SMTP failure status:', {
+        sponsorshipId: record.id,
+        code: failedUpdateError.code || null,
+        message: failedUpdateError.message || 'Unknown database error',
+      });
+
+      return jsonResponse(
+        {
+          ok: false,
+          email_status: record.email_status,
+          email_sent_at: null,
+          email_error: `${errMsg} Additionally, failed to save email status to the database.`,
+          delivery_uncertain: isAmbiguousDelivery,
+        },
+        500
+      );
+    }
+
     return jsonResponse({
       ok: false,
       email_status: 'failed',
       email_sent_at: null,
       email_error: errMsg,
+      delivery_uncertain: isAmbiguousDelivery,
     });
   }
+
+  const sentAt = new Date().toISOString();
+  const { error: updateError } = await adminClient
+    .from('sponsorships')
+    .update({
+      email_status: 'sent',
+      email_sent_at: sentAt,
+      email_error: null,
+    })
+    .eq('id', record.id);
+
+  if (updateError) {
+    console.error('Failed to persist sent email status:', {
+      sponsorshipId: record.id,
+      code: updateError.code || null,
+      message: updateError.message || 'Unknown database error',
+    });
+
+    return jsonResponse(
+      {
+        ok: false,
+        alreadySent: false,
+        emailSent: true,
+        email_status: record.email_status,
+        email_sent_at: sentAt,
+        email_error:
+          'Confirmation email was sent, but its status could not be saved to the database.',
+      },
+      500
+    );
+  }
+
+  return jsonResponse({
+    ok: true,
+    alreadySent: false,
+    email_status: 'sent',
+    email_sent_at: sentAt,
+    email_error: null,
+  });
 });
